@@ -65,16 +65,37 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - uses: mozilla-actions/sccache-action@v0.0.6
       - uses: Swatinem/rust-cache@v2
-      - uses: android-actions/setup-android@v3
+      # 执行端补丁（S0/v2 exec-patch，2027-01-01）：原 `- uses: android-actions/setup-android@v3`
+      # 在 runner 的 cmdline-tools 16.0 下硬编码执行 `sdkmanager tools`，而上游仓库已无 `tools`
+      # 包（实测 Warning: Failed to find package 'tools' → exit 1，run 53004458667 第 6 步）。
+      # 改为直接用 runner 预装的 sdkmanager 接受许可证 + 安装；其余逻辑与原版一致。
       - name: 'Pin SDK/NDK from upstream list (DR-01: 不手写补丁版本号)'
         run: |
-          # 从 sdkmanager 上游清单倒推当前 r28 的确切版本，避免臆测
-          NDK_VER="$(sdkmanager --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
-          if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
-          sdkmanager --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
+          set -uo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -1)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
+          echo "SDKMANAGER=$SDKMANAGER"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
+          NDK_VER="$(printf '%s\n' "$LIST" | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          if [ -z "$NDK_VER" ]; then
+            NDK_VER="$(printf '%s\n' "$LIST" | grep -oE "ndk;${NDK_MAJOR}(\.[0-9]+)+" | sort -V | tail -1 | cut -d';' -f2)"
+          fi
+          if [ -z "$NDK_VER" ]; then
+            echo "NDK r${NDK_MAJOR} not found in upstream list"
+            printf '%s\n' "$LIST" | grep -i 'ndk;' | head -20
+            exit 1
+          fi
           echo "PINNED_NDK=$NDK_VER" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
+          echo "Installing platforms;${SDK_PLATFORM} build-tools;${SDK_BUILD_TOOLS} platform-tools ndk;${NDK_VER}"
+          yes | "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}"
+          test -f "$ANDROID_HOME/ndk/$NDK_VER/source.properties" && head -3 "$ANDROID_HOME/ndk/$NDK_VER/source.properties"
       - name: 'Android cross check (S0 exit num 3)'
         run: |
           bash scripts/check-android-target.sh > android-check.log 2>&1 || { cat android-check.log; exit 1; }
