@@ -1,0 +1,29 @@
+{
+  "source": "src/main.js MICA_CSS（浅色/深色 --mica-* token）；本文件为其机读快照，生成脚本与断言共同读取",
+  "note": "云母档配色 token 的机读快照；位图生成脚本与静态断言共同读取本文件，避免多处硬编码漂移。历史 zip 只作可选交叉校验，不构成事实源。",
+  "light": {
+    "base": "#EEF3F9",
+    "base_alt": "#DCE8F5",
+    "neutral": "#F3F3F3",
+    "text_dark": "#1B2029"
+  },
+  "dark": {
+    "base": "#2A3342",
+    "base_alt": "#3A4A60",
+    "neutral": "#242424"
+  },
+  "mui": {
+    "headerImage": "150x57",
+    "sidebarImage": "164x314",
+    "bgcolor": "EEF3F9",
+    "textcolor": "1B2029"
+  },
+  "dwm": {
+    "systembackdropAttribute": 38,
+    "mainwindowMica": 2,
+    "minBuild": 22621,
+    "legacyMicaEffect": 1029
+  },
+  "verified_against": "src/main.js（本包内，色值由 M5 断言在包内直接复算）",
+  "within_package": true
+}

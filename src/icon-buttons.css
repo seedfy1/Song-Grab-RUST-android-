@@ -1,0 +1,739 @@
+/* 图形按钮层：两个模式（#downloadView / #playerView）的动作型文字按钮图形化。
+   独立文件，不改 style.css / player.css 生成产物；加载顺序在两者之后。
+   规范依据见 docs/ICON_BUTTONS.md。 */
+
+.sg-ico-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+/* 顶栏品牌文字区：生成的 style.css 锁了 height:42px，听歌页原来的 h1 把副标题
+   挤出顶栏框（截图「字体显示不全」）。按「生成产物勿手改」的纪律不碰 style.css，
+   在本最后加载的独立层覆盖；两界面共用，logo 仍 42px 不跳。 */
+.sg-brand>div:last-child{height:auto;min-height:42px}
+
+/* 图形按钮的可访问名：视觉隐藏文本仍在 DOM 内，与 aria-label 双保险。
+   MDN / WAI-ARIA APG / WCAG ARIA14：图标按钮必须有 accessible name。 */
+.sg-sr{position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden;clip:rect(0 0 0 0);
+  clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* 尺寸底线：WCAG 2.2 SC 2.5.8 要求 24×24 CSS px；这里给 32，播放控制行 36，
+   主播放/小球按钮 48（贴近 Material Design 48dp 触摸目标建议）。 */
+.sg-ico-btn{gap:0;padding:7px;min-width:32px;min-height:32px;box-sizing:border-box;
+  overflow:visible;/* 让 tooltip 不被 .sg-btn 的 overflow:hidden 裁掉 */}
+.sg-ico-btn::before{border-radius:inherit}
+#playerView .sg-btn-row .sg-ico-btn{min-width:36px;min-height:36px}
+.sg-ico-btn-lg{min-width:48px;min-height:48px;padding:9px}
+.sg-btn.sg-ball-start.sg-ico-btn{width:auto;min-width:48px;min-height:48px;
+  padding:8px;border-radius:50%;flex:0 0 auto}
+
+.sg-ico-btn .sg-ico{width:18px;height:18px;display:block;flex:0 0 auto;
+  color:inherit;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sg-ico-btn-lg .sg-ico{width:24px;height:24px}
+.sg-ico-btn .sg-ico-img{display:block;width:28px;height:28px;object-fit:contain;pointer-events:none}
+
+/* 图标按钮 tooltip：由 main.js 提升到 <body> 下的 position:fixed 浮层，
+   不再用 ::after —— 伪元素会被 .sg-card{overflow:hidden} 裁掉，造成「字体显示不全」。
+   hover 与键盘 focus 都可达；文案取自 data-tip，role=tooltip + aria-describedby 关联。 */
+.sg-ico-tip{
+  position:fixed;left:0;top:0;z-index:10001;box-sizing:border-box;
+  max-width:min(280px,calc(100vw - 16px));
+  padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;line-height:1.4;
+  color:#fff;background:rgba(24,28,36,.94);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
+  white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+  transition:opacity .12s ease;
+}
+.sg-ico-tip[hidden]{display:none}
+/* 细滚动条：默认宽度为原 10px 的一半；点中或拖动滑条（html.sg-scroll-active）时恢复原尺寸。
+   Chromium 的 ::-webkit-scrollbar 宽度无法用 :hover/:active 伪类改写，故由 main.js 的
+   pointerdown/pointerup 事件挂类实现（MDN CSS scrollbar 伪元素 + Pointer Events 口径）。 */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{border:1px solid transparent;border-radius:99px}
+html.sg-scroll-active::-webkit-scrollbar{width:10px;height:10px}
+html.sg-scroll-active::-webkit-scrollbar-thumb{border:3px solid transparent}
+@supports (scrollbar-width:thin){ html{scrollbar-width:thin} }
+
+/* 快捷键键帽：只做视觉提示，aria-keyshortcuts 才是可访问名来源；aria-hidden 避免读屏重复 */
+.sg-ico-tip-key{display:inline-block;margin-left:8px;padding:0 5px;border:1px solid rgba(255,255,255,.30);
+  border-radius:4px;font-size:11px;line-height:1.5;font-family:ui-monospace,Consolas,monospace;
+  color:rgba(255,255,255,.84);vertical-align:1px}
+.sg-ico-btn:focus-visible{outline:2px solid var(--sg-primary-dark);outline-offset:2px}
+
+/* 状态：折叠箭头翻转；toggle 型（随机/静音等）沿用 .on 的语义强调。 */
+.sg-ico-btn.is-folded .sg-ico{transform:rotate(180deg)}
+.sg-ico-btn.on .sg-ico{stroke:var(--sg-primary-dark,#0067D5);
+  filter:drop-shadow(0 0 2px rgba(0,106,255,.35))}
+html[data-theme="dark"] .sg-ico-btn.on .sg-ico{stroke:#8FC4FF}
+
+/* 主题：棱光 · Rimlit Material —— 标准材质 + Vibrancy 与方向性边缘光学。
+   仅在该档给图形按钮加边缘高光，其余三档保持中性 currentColor。 */
+html[data-material="rimlit"] .sg-ico-btn{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(10,20,40,.18),
+             0 1px 0 rgba(255,255,255,.55);
+}
+html[data-material="rimlit"] .sg-ico-btn .sg-ico{
+  filter:drop-shadow(0 -1px 0 rgba(255,255,255,.65)) drop-shadow(0 1px 1px rgba(30,60,120,.45));
+}
+html[data-theme="dark"][data-material="rimlit"] .sg-ico-btn .sg-ico{
+  filter:drop-shadow(0 -1px 0 rgba(190,220,255,.55)) drop-shadow(0 1px 2px rgba(0,0,0,.6));
+}
+
+/* 折叠框：云母 / 棱光等四档统一使用同一枚 SVG 倒三角（与卡片头折叠钮同符号）。
+   材质过渡由按钮承担，折叠框本体不叠第二层 backdrop-filter。 */
+.sg-fold-arrow{
+  width:16px;height:16px;flex:none;color:var(--sg-muted);
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  transform:rotate(180deg);transition:transform .16s cubic-bezier(.2,.8,.2,1);
+}
+.sg-fold.open .sg-fold-arrow{transform:rotate(0deg)}
+.sg-dlg-settings .sg-fold{
+  background:rgba(255,255,255,.04);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 1px 0 var(--sg-glass-hl);
+}
+.sg-dlg-settings .sg-fold-body{background:transparent}
+/* 设置弹窗内聚焦用内描边，避免蓝色外发光越出菜单左边界 */
+.sg-dlg-settings .sg-input:focus-visible{
+  outline:2px solid var(--sg-primary);outline-offset:-2px;box-shadow:none;
+}
+.sg-dlg-settings .sg-ico-btn.on .sg-ico{filter:none}
+/* 音源一栏排齐：7 个源等间距换行，#srcExtra 与固定两项同排 */
+.sg-sources-row{flex-wrap:wrap;gap:8px 16px}
+.sg-sources-row>label{flex:none}
+#srcExtra{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.sg-word-empty{padding:8px 9px;font-size:14px;color:var(--sg-muted)}
+
+@media (prefers-reduced-motion: reduce){
+  .sg-ico-btn,.sg-ico-tip,.sg-ico-btn .sg-ico,.sg-fold-arrow{transition:none!important;animation:none!important}
+  .sg-ico-btn:hover:not(:disabled){transform:none}
+}
+
+/* Windows 高对比：图标用系统色，禁掉自绘高光与滤镜。 */
+@media (forced-colors: active){
+  .sg-ico-btn{border-color:CanvasText;color:ButtonText}
+  .sg-ico-btn::before{display:none}
+  .sg-ico-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+  .sg-ico-tip-key{border-color:CanvasText;color:CanvasText}
+  .sg-ico-btn:focus-visible{outline-color:Highlight}
+  .sg-ico-btn .sg-ico,.sg-ico-btn.on .sg-ico,
+  html[data-material="rimlit"] .sg-ico-btn .sg-ico{stroke:CanvasText;filter:none}
+}
+
+/* 条目级图形按钮（player.js 动态生成，事件委托到 #plList）：下载、心形收藏、直接播放。
+   与 .sg-icon-btn 的 32/44px 双尺寸口径对齐，不嵌套 interactive 元素。 */
+.pl-row-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.pl-row-wrap>.pl-row-actions{margin-left:2px}
+.pl-row-actions>.sg-ico-btn{min-width:32px;min-height:32px;padding:7px}
+.pl-row-actions>.sg-icon-btn{margin-right:1px}
+/* 收藏为单一心形 toggle：空心=未收藏，红色实心=已收藏；不再有星形/斜杠星两个按钮。 */
+.sg-ico-btn.is-fav .sg-ico{fill:#E53935;stroke:#E53935}
+/* SVG2 的 <use> shadow tree 只继承宿主 <svg> 样式，外部 g 选择器按规范不匹配；
+    ico-heart 的 <g> 不写 fill，让填充从 .sg-ico 继承（默认 none、收藏态红）。下方 g 规则兼容旧引擎。 */
+.sg-ico-btn.is-fav .sg-ico g{fill:#E53935;stroke:#E53935}
+/* 一键播放工具条只剩一个按钮，右对齐；自建歌单页由 renderAll 隐藏整条。 */
+.pl-selection-bar>.pl-btn-row{margin-left:auto;margin-top:0}
+
+/* ==========================================================================
+   整套重做：我的歌单（封面/名称）+ 多收藏夹 + 两个带封面的选择菜单
+   独立层，不改 style.css / player.css 生成产物。
+   ========================================================================== */
+
+/* 歌单/收藏夹卡片网格：封面 + 名称 + 曲目数/更新时间，足够详细但不堆叠文字按钮 */
+.pl-folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:8px 0}
+.pl-folder-card{
+  display:flex;align-items:center;gap:9px;min-width:0;padding:7px 9px;box-sizing:border-box;
+  border:1px solid var(--pl-line);border-radius:11px;background:var(--pl-soft);
+  color:inherit;font:inherit;text-align:left;cursor:pointer;position:relative;
+}
+.pl-folder-card:hover{border-color:var(--sg-primary);background:var(--pl-soft-hover)}
+.pl-folder-card.is-active{border-color:var(--sg-primary);box-shadow:0 0 0 1px var(--sg-primary) inset}
+.pl-folder-cover{
+  flex:0 0 42px;width:42px;height:42px;border-radius:8px;overflow:hidden;
+  display:grid;place-items:center;background:var(--sg-primary-soft);color:var(--sg-muted);font-size:18px;
+}
+.pl-folder-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pl-folder-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pl-folder-name{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-folder-sub{font-size:11px;color:var(--sg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-folder-del{
+  flex:0 0 auto;width:20px;height:20px;line-height:18px;text-align:center;border-radius:6px;
+  color:var(--sg-muted);font-size:16px;
+}
+.pl-folder-del:hover{background:rgba(229,57,53,.16);color:#E53935}
+
+/* 封面选择区 */
+.pl-cover-pick{align-items:center;flex-wrap:wrap}
+.pl-cover-preview{
+  flex:0 0 48px;width:48px;height:48px;border-radius:9px;overflow:hidden;
+  display:grid;place-items:center;border:1px dashed var(--pl-line);
+  color:var(--sg-muted);font-size:10px;text-align:center;background:var(--pl-soft);
+}
+.pl-cover-preview img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 两个选择菜单：body 层浮层，带封面、名称、曲目数与归属状态 */
+.sg-pick-menu{
+  position:fixed;left:0;top:0;z-index:10002;box-sizing:border-box;
+  width:min(340px,calc(100vw - 20px));max-height:min(420px,calc(100vh - 20px));
+  overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px;
+  border:1px solid var(--pl-line);border-radius:13px;
+  background:rgba(30,36,46,.97);color:#EDF1F7;
+  box-shadow:0 18px 44px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.24);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.sg-pick-menu[hidden]{display:none}
+.sg-pick-head{padding:5px 8px 8px;font-size:13px;font-weight:700;border-bottom:1px solid var(--pl-line);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-pick-empty,.sg-pick-create{
+  padding:9px 10px;font-size:12px;line-height:1.55;border-radius:9px;
+}
+.sg-pick-empty{color:var(--sg-muted)}
+.sg-pick-create{
+  margin-top:3px;border:1px dashed var(--pl-line);background:transparent;color:inherit;
+  font:inherit;text-align:left;cursor:pointer;
+}
+.sg-pick-create:hover{border-color:var(--sg-primary);color:var(--sg-primary)}
+.sg-pick-item{
+  display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;
+  padding:6px 8px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+.sg-pick-item:hover:not(:disabled){background:rgba(120,170,255,.14);border-color:rgba(120,170,255,.3)}
+.sg-pick-item:disabled{opacity:.5;cursor:default}
+.sg-pick-cover{
+  flex:0 0 44px;width:44px;height:44px;border-radius:8px;overflow:hidden;
+  display:grid;place-items:center;background:rgba(255,255,255,.08);color:#C9D6E6;font-size:18px;
+}
+.sg-pick-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.sg-pick-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sg-pick-title{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-pick-sub{font-size:11px;color:#AEBCCE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-pick-badge{flex:0 0 auto;font-size:11px;color:#8FC4FF;white-space:nowrap}
+
+html[data-theme="light"] .sg-pick-menu{background:rgba(248,250,253,.97);color:#1B2029;border-color:rgba(20,40,80,.16)}
+html[data-theme="light"] .sg-pick-sub{color:#5B6878}
+html[data-theme="light"] .sg-pick-cover{background:rgba(20,60,120,.08);color:#48607C}
+
+@media (prefers-reduced-motion: reduce){
+  .sg-pick-menu,.sg-pick-item,.pl-folder-card{transition:none!important;animation:none!important}
+}
+@media (forced-colors: active){
+  .sg-pick-menu,.sg-pick-item,.pl-folder-card{border-color:CanvasText;color:CanvasText;background:Canvas}
+  .sg-pick-cover,.pl-folder-cover{border:1px solid CanvasText}
+  .sg-ico-btn.is-fav .sg-ico{fill:Highlight;stroke:Highlight}
+  .sg-ico-btn.is-fav .sg-ico g{fill:Highlight;stroke:Highlight}
+}
+
+/* ==========================================================================
+   详情页（沉浸式 Now Playing）
+   布局参照主流桌面播放器：大封面 + 元数据在左，大字歌词在右，
+   传输控制收进底部可折叠控制栏；打开后页面只呈现歌词与元数据。
+   ========================================================================== */
+.pl-detail{
+  position:fixed;inset:0;z-index:9000;overflow:hidden;
+  background:#11151D;color:#EDF1F7;
+  isolation:isolate;
+}
+.pl-detail[hidden]{display:none}
+.pl-detail-bg{
+  position:absolute;inset:-12%;z-index:0;pointer-events:none;
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+  filter:blur(70px) saturate(1.5);opacity:.42;transform:scale(1.08);
+}
+.pl-detail-shade{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,16,23,.62),rgba(12,16,23,.82) 55%,rgba(12,16,23,.94));
+}
+.pl-detail-inner{
+  position:relative;z-index:1;box-sizing:border-box;
+  height:100%;display:flex;flex-direction:column;gap:0;
+  padding:26px clamp(24px,5vw,76px) 0;
+  max-width:1500px;margin:0 auto;
+}
+.pl-detail-head{
+  display:flex;align-items:center;gap:18px;flex:0 0 auto;padding-bottom:22px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+.pl-detail-heading{flex:1 1 auto;min-width:0}
+.pl-detail-eyebrow{
+  font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(165,196,235,.8);margin-bottom:8px;
+}
+.pl-detail-title{
+  margin:0;font-size:clamp(26px,3.2vw,40px);line-height:1.2;font-weight:750;
+  letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pl-detail-sub{
+  margin-top:7px;font-size:14px;color:rgba(220,230,242,.68);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pl-detail-head .pl-state{color:#7BE0A8;background:rgba(80,200,140,.12);border-color:rgba(80,200,140,.3)}
+
+.pl-detail-body{
+  flex:1 1 auto;min-height:0;display:grid;
+  grid-template-columns:minmax(280px,38%) 1fr;gap:clamp(28px,5vw,72px);
+  padding:clamp(24px,4vh,48px) 0;
+}
+.pl-detail-media{display:flex;flex-direction:column;gap:26px;min-width:0;align-items:center;justify-content:center}
+.pl-detail-cover{
+  position:relative;width:min(100%,340px);aspect-ratio:1;border-radius:20px;overflow:hidden;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 30px 70px rgba(0,0,0,.5),0 6px 20px rgba(0,0,0,.3);
+  display:grid;place-items:center;
+}
+.pl-detail-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pl-detail-cover img[hidden]{display:none}
+.pl-detail-cover>span{font-size:13px;color:rgba(220,230,242,.5);letter-spacing:.08em}
+.pl-detail-meta{
+  width:min(100%,340px);margin:0;display:flex;flex-direction:column;gap:0;
+  border-top:1px solid rgba(255,255,255,.10);
+}
+.pl-detail-meta>div{display:flex;align-items:baseline;gap:14px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+.pl-detail-meta dt{flex:0 0 62px;font-size:11px;letter-spacing:.1em;color:rgba(170,190,215,.62)}
+.pl-detail-meta dd{margin:0;flex:1 1 auto;min-width:0;font-size:13px;color:rgba(238,244,252,.92);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.pl-detail-lyrics-wrap{min-width:0;display:flex;flex-direction:column;min-height:0}
+.pl-detail-lyrics-kicker{
+  flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(165,196,235,.8);padding-bottom:14px;
+}
+.pl-detail-lyrics{
+  flex:1 1 auto;min-height:0;margin:0;padding:0 clamp(8px,2vw,28px);
+  overflow:auto;font:clamp(16px,1.55vw,21px)/2.15 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:rgba(238,244,252,.88);white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;
+  border:0;background:transparent;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 86%,transparent 100%);
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;
+}
+.pl-detail-lyrics::-webkit-scrollbar{width:6px}
+.pl-detail-lyrics::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:9px}
+
+/* 底部控制栏：折叠态只留一条细条，展开态接住原 #plDock 节点 */
+.pl-detail-dockhost{flex:0 0 auto;margin:0 calc(-1 * clamp(24px,5vw,76px));border-top:1px solid rgba(255,255,255,.10)}
+.pl-detail-dockbar{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  min-height:52px;padding:8px 20px;
+  background:rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.pl-detail-dockinfo{font-size:12px;color:rgba(220,230,242,.72);font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.pl-detail-dockbar .sg-ico-btn{flex:0 0 auto}
+/* 搬进详情页后，把原本 fixed 的底部 dock 改成普通块，避免脱离文档流 */
+.pl-detail-dockhost #plDock{
+  position:static;left:auto;bottom:auto;transform:none;z-index:auto;
+  width:100%;max-width:none;margin:0;border-radius:0;border:0;
+  background:rgba(255,255,255,.05);box-shadow:none;
+  padding:12px clamp(24px,5vw,76px) 16px;
+}
+.pl-detail-dockhost #plDock[hidden]{display:none}
+.pl-detail-dockhost #plDock .pl-time,.pl-detail-dockhost #plDock .pl-position,
+.pl-detail-dockhost #plDock .pl-group-label{color:rgba(220,230,242,.72)}
+.pl-detail-dockhost #plDock .pl-range{background:rgba(255,255,255,.24)}
+.pl-detail-dockhost #plDock .sg-ico-btn{color:#EDF1F7;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+.pl-detail-dockhost #plDock .sg-ico-btn:hover{background:rgba(255,255,255,.14)}
+.pl-detail-dockhost #plDock .sg-qopt{color:rgba(238,244,252,.82);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.05)}
+.pl-detail-dockhost #plDock .sg-qopt.on{background:var(--sg-primary-fill);border-color:transparent;color:#fff}
+.pl-detail-dockhost #plDock .sg-btn-primary{background:var(--sg-primary-fill);color:#fff;border-color:transparent}
+
+/* 浅色主题：氛围底提亮、文字转深，保持对比度 */
+html[data-theme="light"] .pl-detail{background:#EEF3F9;color:#1B2029}
+html[data-theme="light"] .pl-detail-shade{
+  background:linear-gradient(180deg,rgba(238,243,249,.78),rgba(238,243,249,.9) 55%,rgba(232,239,247,.96));
+}
+html[data-theme="light"] .pl-detail-bg{opacity:.30;filter:blur(70px) saturate(1.2)}
+html[data-theme="light"] .pl-detail-head,
+html[data-theme="light"] .pl-detail-dockhost,
+html[data-theme="light"] .pl-detail-meta,
+html[data-theme="light"] .pl-detail-meta>div{border-color:rgba(20,40,80,.14)}
+html[data-theme="light"] .pl-detail-eyebrow,
+html[data-theme="light"] .pl-detail-lyrics-kicker{color:#41628C}
+html[data-theme="light"] .pl-detail-sub,
+html[data-theme="light"] .pl-detail-dockinfo,
+html[data-theme="light"] .pl-detail-meta dt,
+html[data-theme="light"] .pl-detail-cover>span{color:#5B6878}
+html[data-theme="light"] .pl-detail-lyrics,
+html[data-theme="light"] .pl-detail-meta dd{color:#1B2029}
+html[data-theme="light"] .pl-detail-cover{background:rgba(20,40,80,.06);border-color:rgba(20,40,80,.12);
+  box-shadow:0 24px 56px rgba(30,60,110,.18)}
+html[data-theme="light"] .pl-detail-dockbar,
+html[data-theme="light"] .pl-detail-dockhost #plDock{background:rgba(20,40,80,.04)}
+html[data-theme="light"] .pl-detail-dockhost #plDock .sg-ico-btn{color:#1B2029;border-color:rgba(20,40,80,.2);background:rgba(255,255,255,.5)}
+html[data-theme="light"] .pl-detail-dockhost #plDock .pl-time,
+html[data-theme="light"] .pl-detail-dockhost #plDock .pl-position,
+html[data-theme="light"] .pl-detail-dockhost #plDock .pl-group-label{color:#5B6878}
+html[data-theme="light"] .pl-detail-dockhost #plDock .pl-range{background:rgba(20,40,80,.2)}
+html[data-theme="light"] .pl-detail-dockhost #plDock .sg-qopt{color:#1B2029;border-color:rgba(20,40,80,.18);background:rgba(255,255,255,.5)}
+body.pl-detail-active{overflow:hidden}
+
+@media (max-width:900px){
+  .pl-detail-body{grid-template-columns:1fr;gap:20px;overflow:auto}
+  .pl-detail-cover{width:min(60%,240px)}
+  .pl-detail-media{gap:16px}
+  .pl-detail-lyrics-wrap{min-height:220px}
+}
+@media (prefers-reduced-motion: reduce){
+  /* 旧实现无差别 animation:none!important 把详情页唱片也停了（与用户明确要求相悖）。
+     WCAG 2.2.2 充分技术 G4 是「允许内容暂停并从暂停的地方重新开始」：唱片由
+     animation-play-state 绑定 is-playing，暂停播放即停转，本身就有暂停机制，
+     不必禁用动画。reduce 下仅降速、去非必要过渡，尊重系统偏好同时保留视觉反馈。 */
+  .pl-detail-bg,.pl-detail-cover,.pl-detail *{transition:none!important}
+  .pl-detail-cover #plDetailCover,.pl-detail-cover .pl-vinyl-disc{animation-duration:36s}
+}
+@media (forced-colors: active){
+  .pl-detail,.pl-detail-inner{background:Canvas;color:CanvasText}
+  .pl-detail-bg,.pl-detail-shade{display:none}
+  .pl-detail-cover,.pl-detail-meta>div,.pl-detail-head,.pl-detail-dockhost{border:1px solid CanvasText}
+  .pl-detail-lyrics{-webkit-mask-image:none;mask-image:none}
+}
+
+/* ==========================================================================
+   桌面形态层：Apple 式迷你窗口 / 桌面歌词浮窗 / 本地音乐 / 拖拽反馈
+   独立层在 style.css 与 player.css 之后加载，不改任何生成产物。
+   依据 Apple 音乐迷你播放器（极小窗口 + 悬停浮现控制项）、
+   WAI-ARIA APG Dialog / Disclosure、WCAG 2.2 SC 2.5.8 触控尺寸。
+   ========================================================================== */
+.pl-local-bar{display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 10px;border-radius:10px;
+  background:rgba(127,127,127,.08);color:var(--sg-muted);font-size:12px}
+.pl-local-note{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-row-wrap.is-drag-over{outline:2px solid var(--sg-primary);outline-offset:-2px;border-radius:8px}
+
+/* 迷你窗口：原生窗口已缩到 360x200、置顶、无边框，这里只渲染内容 */
+body.sg-apple-mini #downloadView,body.sg-apple-mini #playerView{display:none!important}
+.sg-mini-overlay{position:fixed;inset:0;display:block;overflow:hidden;background:#0e1116;color:#f4f7fb}
+.sg-mini-overlay[hidden]{display:none}
+.sg-mini-cover-wrap{position:absolute;inset:0}
+.sg-mini-cover-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.sg-mini-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,9,14,.15),rgba(6,9,14,.82));pointer-events:none}
+.sg-mini-meta{position:absolute;left:16px;right:16px;top:14px;display:flex;flex-direction:column;gap:2px;
+  text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+.sg-mini-meta strong{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-mini-meta span{font-size:12px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-mini-controls{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;
+  opacity:0;transform:translateY(6px);transition:opacity .18s ease,transform .18s ease}
+.sg-mini-overlay:hover .sg-mini-controls,.sg-mini-overlay:focus-within .sg-mini-controls{opacity:1;transform:none}
+.sg-mini-controls .sg-mini-btn{min-width:32px;min-height:32px;border-radius:50%;
+  background:rgba(255,255,255,.16);color:#fff;border:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.sg-mini-controls .sg-mini-btn .sg-ico{width:18px;height:18px}
+
+/* 桌面歌词浮窗：独立透明置顶窗口，只显示歌词与拖拽把手 */
+body.is-lyric-window{background:transparent!important;overflow:hidden}
+body.is-lyric-window #downloadView,body.is-lyric-window #playerView,
+body.is-lyric-window #sgMiniOverlay,body.is-lyric-window #sgLocalTagDlg,
+body.is-lyric-window .sg-dlg,body.is-lyric-window .sg-ico-tip{display:none!important}
+.sg-desktop-lyric{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#fff;text-align:center;user-select:none;cursor:move}
+.sg-desktop-lyric[hidden]{display:none}
+.sg-lyric-grip{position:absolute;left:8px;top:50%;transform:translateY(-50%);opacity:.35;font-size:18px}
+.sg-lyric-lines{max-width:96%;max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:2px;
+  text-shadow:0 2px 5px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.9)}
+.sg-lyric-line{font-size:20px;font-weight:600;line-height:1.35;opacity:.62;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  /* 白字强依赖透明合成成功；一旦首帧白底或某层未透明，字就看不见（「白框无歌词」）。
+     加不依赖背景的深色描边兜底：浅底/深底都能读。 */
+  -webkit-text-stroke:.7px rgba(8,12,20,.9);
+  paint-order:stroke fill;
+  text-shadow:0 2px 5px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.55)}
+.sg-lyric-line.on{font-size:27px;opacity:1;color:#ffe27a;-webkit-text-stroke:.9px rgba(8,12,20,.95)}
+.sg-lyric-diag{position:absolute;left:8px;bottom:2px;max-width:94%;font-size:11px;line-height:1.4;
+  color:#fff;-webkit-text-stroke:.4px rgba(0,0,0,.9);text-shadow:0 1px 3px rgba(0,0,0,.95);
+  background:rgba(8,12,20,.55);border-radius:6px;padding:2px 6px;pointer-events:none}
+.sg-lyric-diag[hidden]{display:none}
+.sg-lyric-close{position:absolute;right:6px;top:4px;width:32px;height:32px;border:none;border-radius:8px;
+  background:rgba(0,0,0,.3);color:#fff;font-size:20px;cursor:pointer}
+
+/* 本地标签编辑对话框 */
+.sg-tag-dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:120;
+  min-width:300px;padding:18px;border-radius:14px;background:var(--sg-card,#171c24);color:var(--sg-text,#e8edf5);
+  box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.sg-tag-dlg[hidden]{display:none}
+.sg-tag-dlg h3{margin:0 0 12px;font-size:15px}
+.sg-tag-dlg label{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:12px;color:var(--sg-muted)}
+.sg-tag-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+@media(prefers-reduced-motion:reduce){.sg-mini-controls{transition:none}}
+@media(forced-colors:active){
+  .sg-mini-controls .sg-mini-btn{border:1px solid CanvasText}
+  .sg-lyric-line.on{color:Highlight}
+}
+
+/* ==========================================================================
+   音源 chip 选中态：四材质统一「蓝色泛光」，未选中保持中性底色 + 主题文字色。
+   根因：html[data-material="liquid"] .sg-qopt (0,2,1) 压过基础 .sg-qopt.on (0,2,0)，
+   于是深色玻璃档选中/未选中同底色，浅色档选中白字叠白玻璃几乎不可读。
+   这里用更高特异性统一纠正，不改生成产物 style.css，也不改 aria-pressed 语义。
+   依据：WCAG 1.4.1 Use of Color / 1.4.11 Non-text Contrast（状态不能只靠颜色，
+   同时有蓝色实心底 + 光晕 + aria-pressed）、WAI-ARIA APG Toggle Button 口径。
+   ========================================================================== */
+.pl-chips .sg-qopt.on,
+html[data-material] .pl-chips .sg-qopt.on,
+html[data-theme] .pl-chips .sg-qopt.on{
+  color:#fff;
+  background:linear-gradient(180deg,#3AA7FF 0%,var(--sg-primary) 14%,var(--sg-primary-fill) 34%,#0067D5 100%);
+  border-color:var(--sg-primary-dark);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 3px var(--sg-primary-soft),
+             0 0 16px 2px rgba(0,120,255,.45);
+}
+html[data-material="liquid"] .pl-chips .sg-qopt.on::after,
+html[data-material="mica"] .pl-chips .sg-qopt.on::after,
+html[data-material="rimlit"] .pl-chips .sg-qopt.on::after{
+  /* 选中态不用边缘反射贴图，避免把蓝色泛光切成碎边 */
+  opacity:0;
+}
+.pl-chips .sg-qopt:not(.on):not(.is-locked),
+html[data-material] .pl-chips .sg-qopt:not(.on):not(.is-locked),
+html[data-theme] .pl-chips .sg-qopt:not(.on):not(.is-locked){
+  color:var(--sg-text);background:var(--sg-surface);border-color:var(--sg-glass-border);
+  box-shadow:none;
+}
+html[data-material="liquid"][data-theme="dark"] .pl-chips .sg-qopt:not(.on):not(.is-locked),
+html[data-material="liquid"]:not([data-theme="light"]):not([data-theme="dark"]) .pl-chips .sg-qopt:not(.on):not(.is-locked){
+  background:linear-gradient(180deg,rgba(190,215,245,.055),rgba(190,215,245,.016));
+  border-color:rgba(190,215,245,.14);
+}
+.pl-chips .sg-qopt.on:hover,
+html[data-material] .pl-chips .sg-qopt.on:hover{color:#fff;background:linear-gradient(180deg,#3AA7FF 0%,var(--sg-primary) 14%,var(--sg-primary-fill) 34%,#0067D5 100%)}
+.pl-chips .sg-qopt.is-locked,.pl-chips .sg-qopt.is-locked:hover{box-shadow:none;filter:grayscale(1)}
+@media (forced-colors: active){
+  .pl-chips .sg-qopt.on,html[data-material] .pl-chips .sg-qopt.on{border-color:Highlight;color:HighlightText;background:Highlight;box-shadow:none}
+  .pl-chips .sg-qopt:not(.on){border-color:CanvasText;color:CanvasText;background:Canvas}
+}
+
+/* ==========================================================================
+   详情页唱片与唱针：旋转但暂停不复位、唱针在上层且不穿出。
+   依据：MDN animation-play-state（paused 后恢复从暂停处继续，不从头开始）、
+   CSS Vinyl Player 开源实现（唱针 transform-origin 轴心 + 暂停回待机角）、
+   WCAG 2.2.2（reduced-motion 下停转）。
+   ========================================================================== */
+.pl-detail-cover #plDetailCover{
+  position:relative;z-index:2;
+  width:min(100%,300px);height:min(100%,300px);object-fit:cover;
+  border-radius:50%;border:8px solid #14161c;
+  box-shadow:0 14px 38px rgba(0,0,0,.45);
+  animation:pl-vinyl-spin 12s linear infinite;animation-play-state:paused;
+  will-change:transform;
+}
+#playerView.is-playing .pl-detail-cover #plDetailCover,
+.pl-detail.is-playing .pl-detail-cover #plDetailCover{animation-play-state:running}
+.pl-detail-cover .pl-vinyl-disc{
+  width:98%;z-index:1;opacity:.9;
+  animation:pl-vinyl-spin 12s linear infinite;animation-play-state:paused;
+  box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);
+  will-change:transform;
+}
+#playerView.is-playing .pl-detail-cover .pl-vinyl-disc,
+.pl-detail.is-playing .pl-detail-cover .pl-vinyl-disc{animation-play-state:running}
+/* 唱针：位于封面之上（z-index 4），轴心在顶端，长度与角度都收在唱片卡内 */
+.pl-detail-cover .pl-vinyl-tonearm{
+  position:absolute;z-index:4;right:13%;top:5%;width:6px;height:32%;border-radius:3px;
+  background:linear-gradient(180deg,#e9edf5 0 18%,#9aa2b2 18% 100%);
+  transform-origin:top center;transform:rotate(-30deg);
+  transition:transform .35s ease;box-shadow:0 2px 8px rgba(0,0,0,.4);
+  pointer-events:none;
+}
+.pl-detail-cover .pl-vinyl-tonearm::after{
+  content:"";position:absolute;left:-3px;bottom:-6px;width:12px;height:12px;border-radius:3px;
+  background:#c9cfdb;box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+#playerView.is-playing .pl-detail-cover .pl-vinyl-tonearm,
+.pl-detail.is-playing .pl-detail-cover .pl-vinyl-tonearm{transform:rotate(-11deg)}
+@media (prefers-reduced-motion: reduce){
+  /* 同上：不再 animation:none!important。play-state 仍由 is-playing 控制，暂停即停。 */
+  .pl-detail-cover #plDetailCover,.pl-detail-cover .pl-vinyl-disc{animation-duration:36s}
+  .pl-detail-cover .pl-vinyl-tonearm{transition:none}
+}
+
+/* ==========================================================================
+   自定义 Select-Only Combobox：替换原生 <select> 弹层，统一玻璃材质
+   依据：W3C WAI-ARIA APG Combobox Pattern（role=combobox / aria-expanded /
+   aria-controls / listbox popup / Enter·Escape·方向键 / 焦点返回）。
+   原生 select 的 popup 由 OS 渲染，CSS 无法定制，是「材质没统一」的根因。
+   ========================================================================== */
+.sg-combobox{position:relative;display:inline-flex;min-width:0}
+.sg-combobox-btn{
+  display:inline-flex;align-items:center;gap:8px;min-height:27px;padding:4px 9px;
+  font:inherit;font-size:12px;font-weight:600;color:var(--sg-text);cursor:pointer;
+  border:1px solid var(--sg-glass-border);border-radius:8px;background:var(--sg-surface);
+  backdrop-filter:var(--sg-glass-blur);-webkit-backdrop-filter:var(--sg-glass-blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+  transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.sg-combobox-btn:hover,.sg-combobox-btn[aria-expanded="true"]{
+  border-color:var(--sg-primary);background:var(--sg-primary-soft);
+}
+.sg-combobox-btn:focus-visible{outline:2px solid var(--sg-primary-dark);outline-offset:2px}
+.sg-combobox-value{flex:1 1 auto;white-space:nowrap}
+.sg-combobox-chevron{width:12px;height:12px;flex:0 0 12px;stroke:currentColor;fill:none;
+  stroke-width:2;transition:transform .18s ease}
+.sg-combobox-btn[aria-expanded="true"] .sg-combobox-chevron{transform:rotate(180deg)}
+.sg-combobox-list{
+  position:absolute;left:0;bottom:calc(100% + 6px);z-index:9200;min-width:100%;margin:0;padding:5px;
+  list-style:none;display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--sg-glass-border);border-radius:11px;
+  background:var(--sg-fallback);
+  backdrop-filter:var(--sg-glass-blur);-webkit-backdrop-filter:var(--sg-glass-blur);
+  box-shadow:0 18px 44px rgba(15,23,42,.28),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.sg-combobox-list[hidden]{display:none}
+.sg-combobox-list li{
+  padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;white-space:nowrap;
+  color:var(--sg-text);cursor:pointer;transition:background .12s,color .12s;
+}
+.sg-combobox-list li:hover,.sg-combobox-list li.is-active{
+  background:var(--sg-primary-soft);color:var(--sg-primary-text);
+}
+.sg-combobox-list li[aria-selected="true"]{
+  background:var(--sg-primary-fill);color:#fff;box-shadow:0 0 0 2px var(--sg-primary-soft);
+}
+@media (forced-colors: active){
+  .sg-combobox-btn,.sg-combobox-list{border-color:CanvasText;background:Canvas;color:CanvasText}
+  .sg-combobox-list li[aria-selected="true"]{background:Highlight;color:HighlightText}
+}
+
+/* ==========================================================================
+   音乐可视化（常态 ↔ 图6 全屏形态）
+   依据：MDN Web Audio Visualizations / getByteFrequencyData（AnalyserNode 能量）、
+   CSS Vinyl Player（repeating-radial-gradient 沟槽、唱针轴心、animation-play-state）、
+   repeating-conic-gradient + radial mask 环形刻度（CSS 表盘刻度社区实现）、
+   WAI-ARIA APG Dialog（role/aria-modal/Esc/焦点返回）、WCAG 2.2.2 与 reduced-motion。
+   ========================================================================== */
+.sg-visualizer{position:fixed;inset:0;z-index:9100;overflow:hidden;isolation:isolate;
+  background:#0e1118;color:#fff}
+.sg-visualizer[hidden]{display:none}
+/* 氛围底：重度虚化 + 提饱和 + 缩放避边，上覆渐变罩与暗角（截图口径）。
+   只做背景绘制，不牵动任何祖先滚动链。 */
+.sg-viz-bg{position:absolute;inset:-12%;z-index:0;pointer-events:none;
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+  filter:blur(72px) saturate(1.6) brightness(calc(1 + var(--viz-energy,0) * .14));
+  opacity:.62;transform:scale(1.14)}
+.sg-viz-shade{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(120deg,rgba(10,14,22,.66),rgba(10,14,22,.28) 55%,rgba(10,14,22,.60))}
+.sg-viz-vignette{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(6,9,16,.42) 100%)}
+.sg-viz-inner{position:relative;z-index:1;height:100%;box-sizing:border-box;
+  display:flex;flex-direction:column;padding:26px clamp(24px,5vw,76px) 24px;max-width:1600px;margin:0 auto}
+.sg-viz-head{display:flex;align-items:flex-start;gap:18px;flex:0 0 auto;padding-bottom:16px}
+.sg-viz-heading{flex:1 1 auto;min-width:0}
+.sg-viz-eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;color:rgba(180,210,250,.82);margin-bottom:8px}
+/* 标题：书名号 + 白字描边 + 双层投影，复杂背景上仍可读；红色强调由 JS
+   从曲名尾段生成 .sg-viz-em，不硬编码任何具体歌名。 */
+.sg-viz-title{font-size:clamp(28px,3.4vw,46px);font-weight:800;line-height:1.18;
+  letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#fff;-webkit-text-stroke:.6px rgba(12,16,26,.78);
+  text-shadow:0 3px 16px rgba(0,0,0,.72),0 1px 3px rgba(0,0,0,.9)}
+.sg-viz-title .sg-viz-em{color:#ff3b46;-webkit-text-stroke:.6px rgba(70,6,10,.85);
+  text-shadow:0 0 18px rgba(255,60,70,.55),0 3px 16px rgba(0,0,0,.72)}
+.sg-viz-sub{margin-top:6px;font-size:14px;color:rgba(232,240,252,.82);text-shadow:0 1px 6px rgba(0,0,0,.75)}
+.sg-viz-head .sg-ico-btn{color:#fff;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.12)}
+.sg-viz-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,40%) 1fr;
+  gap:clamp(24px,5vw,72px);align-items:center;
+  /* 固定行高为 body 自身高度：歌词列 12 行会把隐式 grid 行撑到 781px（> body 636px），
+     唱片随更长的行一起居中就被带到偏下。固定后唱片按可见区居中，上移量才真生效。 */
+  grid-template-rows:minmax(0,1fr)}
+.sg-viz-record{position:relative;width:min(100%,460px);aspect-ratio:1;margin:0 auto;
+  display:grid;place-items:center;
+  /* 唱片整体略高于网格垂直中心，给标题下方让出呼吸空间（用户反馈「再往上放一点」）。
+     用变量便于窄屏归零，且不影响 disc 自身的旋转动画与 ticks 的 inset:0 定位。 */
+  --viz-record-rise:50px;transform:translateY(calc(-1 * var(--viz-record-rise)))}
+/* 声纹环：canvas 径向 bar。放在唱片之外且 z-index 高于 disc——旧实现把
+   repeating-conic-gradient 的 mask 环带落在 156–167px、disc 半径 197.8px，
+   实测 95.5% 被遮挡。基础半径由 JS 按 record 实际尺寸取 88%–96%。 */
+.sg-viz-ticks{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;
+  pointer-events:none;z-index:2;opacity:calc(.5 + var(--viz-energy,0) * .5)}
+.sg-viz-disc{position:relative;width:78%;aspect-ratio:1;border-radius:50%;z-index:1;
+  display:grid;place-items:center;overflow:hidden;
+  background:#0b0c10;box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,255,255,.12);
+  animation:pl-vinyl-spin 12s linear infinite;animation-play-state:paused;will-change:transform}
+#playerView.is-playing .sg-viz-disc,.sg-visualizer.is-playing .sg-viz-disc{animation-play-state:running}
+.sg-viz-grooves{position:absolute;inset:0;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,#17181c 0 3px,#22242b 3px 4px,#15161a 4px 7px);
+  opacity:.85}
+.sg-viz-disc img{position:relative;z-index:1;width:62%;height:62%;border-radius:50%;
+  object-fit:cover;border:3px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.sg-viz-center{position:absolute;z-index:2;width:10px;height:10px;border-radius:50%;
+  background:#e8edf5;box-shadow:0 0 0 3px rgba(0,0,0,.55)}
+/* 透视舞台：perspective 给 3D 定位元素近大远小（z>0 变大、z<0 变小），
+   perspective-origin 把消失点推到右上，形成截图的纵深方向。 */
+.sg-viz-stage{min-width:0;height:100%;display:flex;align-items:center;
+  perspective:900px;perspective-origin:72% 38%}
+.sg-viz-lyrics{min-width:0;width:100%;max-height:100%;overflow:hidden;display:flex;flex-direction:column;
+  justify-content:center;gap:clamp(10px,2vh,22px);
+  /* 右侧留 64px 余量：整行 rotate 绕 right center + 沿斜轴的正向递进
+     会把行右端推出 padding box，overflow:hidden 会直接裁掉尾字。 */
+  padding:0 64px 0 8px;
+  transform-style:preserve-3d;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)}
+/* 逐行滚动：只对 track 做位移，容器自身不滚动、绝不调用 scrollIntoView 触碰祖先链。
+   MDN 感知性能 + WCAG 2.2.2 G4：位移由播放进度驱动、暂停播放即停。
+   位移量改由 offsetTop 布局坐标算出（不读过渡中的 getBoundingClientRect）。 */
+.sg-viz-track{display:flex;flex-direction:column;gap:clamp(10px,2vh,22px);
+  transform:translate3d(0,var(--viz-shift,0px),0);
+  transform-style:preserve-3d;
+  transition:transform .5s cubic-bezier(.22,.61,.36,1);will-change:transform}
+/* --viz-depth / --viz-scale / --viz-fade 由 JS 按「与高亮行的距离」写入：
+   近处 z≈0 最大最亮，远处 z 为负且显式缩小并变淡。显式 scale 是必要的：
+   .sg-viz-lyrics 有 overflow:hidden + mask，规范下 preserve-3d 会被压平为 flat，
+   仅靠 perspective 不会真的产生近大远小。
+
+   立体感的关键：整行作为刚体 rotate（不是字形 skewX），且**所有行同一角度**
+   （--viz-rot 由 JS 统一写 -4.5deg，高亮行不再另用 --viz-rot-on），
+   --viz-offset 按「相对高亮行的有符号距离」沿斜轴递进并整体朝画面中心收拢。
+   旧实现 skewX + flex column 等距右对齐 → 行平行、右缘成一条竖线，纵深感被压平；
+   再上一代让角度随景深递增，导致「正在播放的歌词和别的歌词倾斜度不一样」。
+   现在靠景深缩放 + 斜向阶梯 + 中心收拢提供纵深，不靠角度差或大角度抢字。
+   transform-origin:right center 让旋转绕右端，右缘不因旋转大幅越界。
+   歌词列由 44% 扩到 40%（左缘左移约 52px），给中心收拢留空间。 */
+.sg-viz-line{font-size:clamp(20px,2.4vw,34px);font-weight:700;font-style:italic;line-height:1.45;
+  text-align:right;color:rgba(255,255,255,.82);opacity:var(--viz-fade,.72);
+  text-shadow:0 2px 10px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.9),0 1px 0 rgba(0,0,0,.85);
+  -webkit-text-stroke:.35px rgba(8,11,18,.62);
+  transform:translate3d(var(--viz-offset,0px),0,var(--viz-depth,-60px))
+            scale(var(--viz-scale,1)) rotate(var(--viz-rot,-4.5deg));
+  transform-origin:right center;
+  transition:font-size .35s cubic-bezier(.22,.61,.36,1),color .35s,opacity .35s,
+             transform .5s cubic-bezier(.22,.61,.36,1),text-shadow .35s}
+.sg-viz-line.on{color:#fff;font-size:clamp(26px,3vw,42px);opacity:1;
+  transform:translate3d(calc(var(--viz-offset,0px) - 8px),0,0)
+            scale(1) rotate(var(--viz-rot,-4.5deg));
+  text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 calc(14px + var(--viz-energy,0) * 26px) rgba(120,190,255,calc(.5 + var(--viz-energy,0) * .45))}
+@media (max-width:900px){
+  .sg-viz-body{grid-template-columns:1fr;justify-items:center;overflow:auto}
+  .sg-viz-record{width:min(60%,300px);--viz-record-rise:0px}
+  .sg-viz-lyrics{align-items:center}
+  .sg-viz-stage{height:auto;min-height:240px}
+}
+@media (prefers-reduced-motion: reduce){
+  /* 尊重系统偏好但不禁用唱片：旋转是用户明确要求的视觉反馈，且暂停播放即停转
+     （animation-play-state 绑定 is-playing），满足 WCAG 2.2.2 充分技术 G4
+     「允许内容暂停并从暂停的地方重新开始」。reduce 下只降速、去过渡。 */
+  .sg-viz-disc,#playerView.is-playing .sg-viz-disc{animation-duration:36s}
+  .sg-viz-track,.sg-viz-line{transition:none}
+}
+@media (forced-colors: active){
+  .sg-viz-ticks{opacity:1}
+  .sg-viz-title,.sg-viz-line{color:CanvasText;-webkit-text-stroke:0;text-shadow:none}
+  .sg-viz-line.on{color:Highlight}
+}
+/* 详情页层级加固：控制台永远在歌词区之上，避免被半透明/蒙版层盖住导致「点击无反应」 */
+.pl-detail-inner{z-index:2}
+.pl-detail-body{position:relative;z-index:1}
+.pl-detail-dockhost{position:relative;z-index:3}
+.pl-detail-dockhost #plDock{position:relative;z-index:3}
+/* 详情页 dock 内的选项按钮与 combobox 也参与 body 层 tooltip */
+.pl-detail-dockhost #plDock .sg-qopt,.pl-detail-dockhost #plDock .sg-combobox-btn{
+  color:rgba(238,244,252,.86);border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.08)}
+.pl-detail-dockhost #plDock .sg-qopt.on{background:var(--sg-primary-fill);border-color:transparent;color:#fff;
+  box-shadow:0 0 0 3px var(--sg-primary-soft)}
+html[data-theme="light"] .pl-detail-dockhost #plDock .sg-combobox-btn,
+html[data-theme="light"] .pl-detail-dockhost #plDock .sg-qopt{color:#1B2029;background:rgba(255,255,255,.6)}
+html[data-theme="light"] .pl-detail-dockhost #plDock .sg-qopt.on{color:#fff;background:var(--sg-primary-fill)}
+
+/* 桌面歌词浮窗：整条 html/body 链都必须透明，否则 WebView2 露出默认白底 */
+html.is-lyric-window,html.is-lyric-window body{background:transparent!important}
+html.is-lyric-window body::before,html.is-lyric-window body::after{display:none!important}
+html.is-lyric-window #app,html.is-lyric-window .sg-shell{background:transparent!important;box-shadow:none!important}
+body.is-lyric-window .sg-dlg,body.is-lyric-window .sg-ico-tip{display:none!important}
+.sg-desktop-lyric{background:transparent!important;touch-action:none}
+

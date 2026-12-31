@@ -1,0 +1,37 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": "nsis",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "licenses/AGPL-3.0-only.txt": "licenses/AGPL-3.0-only.txt",
+      "licenses/MIT.txt": "licenses/MIT.txt",
+      "licenses/CORRESPONDING_SOURCE.txt": "licenses/CORRESPONDING_SOURCE.txt",
+      "licenses/BUILD.md": "licenses/BUILD.md"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "SimpChinese"
+        ],
+        "displayLanguageSelector": false,
+        "customLanguageFiles": {
+          "SimpChinese": "nsis\\SimpChinese.nsh"
+        },
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "nsis\\mica-header.bmp",
+        "sidebarImage": "nsis\\mica-sidebar.bmp",
+        "installerHooks": "nsis\\installer-hooks.nsh",
+        "startMenuFolder": "肥鱼音乐"
+      }
+    }
+  }
+}

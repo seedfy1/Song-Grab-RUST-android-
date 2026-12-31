@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SongGrab",
+  "version": "1.0.5",
+  "identifier": "com.songgrab.app",
+  "build": {
+    "beforeDevCommand": "",
+    "devUrl": null,
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "SongGrab",
+        "width": 1280,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": {
+          "allow": [
+            "$APPCACHE/**/*",
+            "$RESOURCE/**/*"
+          ]
+        }
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "nsis",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "licenses/AGPL-3.0-only.txt": "licenses/AGPL-3.0-only.txt",
+      "licenses/MIT.txt": "licenses/MIT.txt",
+      "licenses/CORRESPONDING_SOURCE.txt": "licenses/CORRESPONDING_SOURCE.txt",
+      "licenses/BUILD.md": "licenses/BUILD.md"
+    }
+  }
+}

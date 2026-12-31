@@ -1,0 +1,27 @@
+# Δ-10 / v4 R-10：供应链策略（钉 cargo-deny 0.20.2）
+# 配置 schema 随钉版演进：升级工具后用 `cargo deny init` 生成再 diff，勿手写猜测键。
+[graph]
+all-features = true
+
+[advisories]
+ignore = []
+# 例外必须登记 owner / rationale / 补偿控制 / expiry，见 deny.exceptions.md
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "AGPL-3.0-only"]
+confidence-threshold = 0.8
+# AGPL-3.0-only 仅覆盖本 workspace 自身（music-dl-sidecar-rs 为 MIT OR AGPL-3.0-only，
+# 分发走 MIT 路径）；任何第三方依赖出现 AGPL 必须单独登记例外并在 S11 终检核对。
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [{ crate = "openssl", reason = "TLS 口径为 rustls，见 Δ-10 / v4 R-01" },
+        { crate = "openssl-sys", reason = "同上；Android 交叉编译无 arm64 OpenSSL sysroot" },
+        { crate = "native-tls", reason = "同上；ureq 2 使用 tls(rustls) feature" }]
+skip = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = []

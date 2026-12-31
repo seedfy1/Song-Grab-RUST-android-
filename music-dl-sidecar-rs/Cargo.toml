@@ -1,0 +1,31 @@
+[package]
+name = "music-dl-sidecar-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "music-dl-sidecar 的 Rust 重写：7 源 stdio CLI + playlist-link + search-server"
+license = "MIT OR AGPL-3.0-only"
+
+[lib]
+name = "music_dl_sidecar_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "music-dl-sidecar"
+path = "src/main.rs"
+
+[[bin]]
+name = "playlist-link"
+path = "src/bin/playlist_link.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 与主工程同口径（Δ-10 / v4 R-01）：rustls 编译期内嵌根集，不选 native-tls。
+ureq = { version = "2", features = ["json", "tls"] }
+regex = "1"
+
+# 与本体 src-tauri/Cargo.toml 同口径：非测试代码禁 unwrap/expect，由 clippy 强制。
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

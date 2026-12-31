@@ -1,0 +1,181 @@
+{
+  "html": "file:///data/workspace/_cur/src/index.html",
+  "chromium": "/usr/local/bin/chromium",
+  "checks": [
+    {
+      "id": "T1",
+      "name": "字体倾斜与高亮态不同",
+      "ok": true
+    },
+    {
+      "id": "T2",
+      "name": "近大远小透视已实现（旧「无透视」结论不回潮）",
+      "ok": true,
+      "detail": {
+        "sgVizLyrics": {
+          "perspective": "none",
+          "transformStyle": "preserve-3d",
+          "transform": "none",
+          "filter": "none"
+        },
+        "sgVizTrack": {
+          "perspective": "none",
+          "transformStyle": "preserve-3d",
+          "transform": "matrix(1, 0, 0, 1, 0, 143.4)",
+          "filter": "none"
+        },
+        "sgVizDisc": {
+          "perspective": "none",
+          "transformStyle": "flat",
+          "transform": "matrix(0.923886, 0.382668, -0.382668, 0.923886, 0, 0)",
+          "filter": "none"
+        },
+        "sgVizRecord": {
+          "perspective": "none",
+          "transformStyle": "flat",
+          "transform": "matrix(1, 0, 0, 1, 0, -50)",
+          "filter": "none"
+        },
+        "sgVisualizer": {
+          "perspective": "none",
+          "transformStyle": "flat",
+          "transform": "none",
+          "filter": "none"
+        },
+        "lineScales": [
+          "34px",
+          "34px",
+          "34px",
+          "42px",
+          "34px",
+          "34px"
+        ]
+      },
+      "stage": {
+        "perspective": "900px",
+        "origin": "508.031px 275.781px"
+      }
+    },
+    {
+      "id": "T3",
+      "name": "唱片旋转且暂停保持角度不复位",
+      "ok": true
+    },
+    {
+      "id": "T4",
+      "name": "per-bin 径向声纹已实现（整环标量呼吸不回潮）",
+      "ok": true,
+      "detail": {
+        "opacity": "0.9",
+        "transform": "none",
+        "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box"
+      },
+      "diag": {
+        "bars": 120,
+        "seed": true,
+        "draw": true
+      }
+    },
+    {
+      "id": "T5",
+      "name": "高频刷新产生累积漂移/抖动（疑似点坐实）",
+      "ok": true,
+      "slow_reversals": 0,
+      "fast_reversals": 1,
+      "slow_offset": -5.798492431640625,
+      "fast_offset": -31.910980224609375,
+      "fix_offset": 19.389007568359375
+    },
+    {
+      "id": "T7",
+      "name": "环绕声纹环不再被唱片遮挡（新代次 canvas 环，像素级）",
+      "ok": true,
+      "bright_on": 86,
+      "bright_off": 0,
+      "geometry": {
+        "cx": 331.1875,
+        "cy": 463.125,
+        "band": [
+          149.62379489907346,
+          159.3818684794478
+        ],
+        "discR": 179.5,
+        "ticksZ": "2",
+        "discZ": "1"
+      }
+    },
+    {
+      "id": "T6",
+      "name": "reduce 下 36s 慢转且 track 去过渡",
+      "ok": true
+    }
+  ],
+  "schedules": [
+    {
+      "name": "A 调用间隔 700ms(>过渡)",
+      "targets": [
+        351.1,
+        272.2,
+        204.9,
+        137.6,
+        70.3,
+        3,
+        -64.3,
+        -131.6
+      ],
+      "max_gap": 351.1,
+      "reversals": 0,
+      "final_offset": -5.798492431640625,
+      "final_gap": 0,
+      "stable": true,
+      "as_expected": true
+    },
+    {
+      "name": "B 调用间隔 150ms(<过渡)",
+      "targets": [
+        351.1,
+        373.1,
+        239.6,
+        110.4,
+        26.6,
+        -32.7,
+        -90.8,
+        -155.1,
+        -223.3,
+        -291,
+        -359.3,
+        -426.9
+      ],
+      "max_gap": 351.1,
+      "reversals": 1,
+      "final_offset": -31.910980224609375,
+      "final_gap": 0,
+      "stable": false,
+      "as_expected": true
+    },
+    {
+      "name": "C 候选口径(布局位置)",
+      "targets": [
+        376.4,
+        299.4,
+        230.4,
+        163.4,
+        95.4,
+        28.4,
+        -38.6,
+        -106.6,
+        -173.6,
+        -240.6,
+        -307.6,
+        -375.6
+      ],
+      "max_gap": 376.4,
+      "reversals": 0,
+      "final_offset": 19.389007568359375,
+      "final_gap": 0,
+      "stable": true,
+      "as_expected": true
+    }
+  ],
+  "pageerrors": []
+}

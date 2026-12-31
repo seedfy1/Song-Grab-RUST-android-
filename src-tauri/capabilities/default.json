@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "骨架最小权限 + 桌面形态：窗口拖拽/置顶、asset 协议、全局快捷键事件",
+  "windows": [
+    "main",
+    "desktop-lyric"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "opener:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-size",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-decorations",
+    "core:window:allow-set-position",
+    "core:window:allow-set-resizable",
+    "global-shortcut:default"
+  ]
+}

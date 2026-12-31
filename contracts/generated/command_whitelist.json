@@ -1,0 +1,25 @@
+{
+  "android": [
+    "endpoint_check",
+    "endpoint_configure",
+    "playback_pause",
+    "playback_play",
+    "playback_state",
+    "resolve",
+    "restore_core",
+    "search",
+    "set_theme"
+  ],
+  "desktop": [
+    "resolve",
+    "restore_core",
+    "search",
+    "set_theme"
+  ],
+  "playback": [
+    "playback_pause",
+    "playback_play",
+    "playback_state"
+  ],
+  "schema_version": 1
+}

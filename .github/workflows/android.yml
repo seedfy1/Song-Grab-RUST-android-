@@ -1,0 +1,39 @@
+# S0 CI 骨架：快速反馈 + G0/G1/G5 门禁。
+# 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
+# 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
+name: android-gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: 1
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../cargo-target
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: mozilla-actions/sccache-action@v0.0.6
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gen contracts (Δ-06)
+        run: bash scripts/gen-contracts.sh
+      - name: Gate G0/G1/G4/G5
+        run: bash scripts/gate.sh G0 G1 G4 G5 > gate.json || { cat gate.json; exit 1; }
+      - name: Upload gate summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-summary
+          path: gate.json

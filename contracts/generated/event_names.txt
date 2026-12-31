@@ -1,0 +1,9 @@
+# 生成物：事件名白名单（源 contracts/feiyu.toml）
+cmd.dispatch
+core.resolve.failed
+fgs.state
+intent.play
+ipc.trace.propagate
+jni.enter
+net.endpoint.load
+webview.renderer_gone

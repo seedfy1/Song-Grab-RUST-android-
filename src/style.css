@@ -1,0 +1,581 @@
+/* 由 theme.py + style.py 原样生成，勿手改；改样式请改项目仓源文件后重跑生成 */
+:root{--sg-bg:#d2d2d2;--sg-bg-grad:linear-gradient(160deg,#e8e8e8,#c9c9c9 55%,#dedede);--sg-body-bg:radial-gradient(340px 340px at 13% 20%, rgba(255,255,255,.94) 0%, transparent 72%),radial-gradient(300px 300px at 84% 66%, rgba(112,112,112,.30) 0%, transparent 74%),radial-gradient(250px 250px at 62% 9%, rgba(0,136,255,.14) 0%, transparent 72%),radial-gradient(210px 210px at 30% 88%, rgba(255,255,255,.58) 0%, transparent 76%),radial-gradient(180px 180px at 92% 18%, rgba(255,255,255,.72) 0%, transparent 74%),radial-gradient(160px 160px at 6% 72%, rgba(140,140,140,.22) 0%, transparent 76%),repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 72px),repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 1px, transparent 1px 72px),linear-gradient(160deg,#e8e8e8,#c9c9c9 55%,#dedede);--sg-surface:rgba(255,255,255,.10);--sg-surface-2:rgba(255,255,255,.16);--sg-line:#a9a9a9;--sg-text:#111316;--sg-muted:#2f353d;--sg-faint:#3a4048;--sg-primary:#0088FF;--sg-primary-fill:#0071E3;--sg-primary-dark:#0062CC;--sg-primary-text:#0057B8;--sg-primary-soft:rgba(0,136,255,.18);--sg-on-primary:#FFFFFF;--sg-ok:#2f7d61;--sg-ok-soft:rgba(226,240,233,.55);--sg-warn:#946616;--sg-warn-soft:rgba(246,235,215,.55);--sg-danger:#a34545;--sg-danger-soft:rgba(247,229,229,.55);--sg-radius:16px;--sg-shadow:0 0 0 1px rgba(16,18,22,.05), 0 2px 8px rgba(16,18,22,.05);--sg-glass-1:rgba(255,255,255,.14);--sg-glass-2:rgba(255,255,255,.04);--sg-glass-hover-1:rgba(255,255,255,.24);--sg-glass-hover-2:rgba(255,255,255,.08);--sg-active-1:rgba(228,228,228,.18);--sg-active-2:rgba(255,255,255,.05);--sg-glass-border:rgba(255,255,255,.55);--sg-glass-hl:rgba(255,255,255,.72);--sg-glass-hl-hover:rgba(255,255,255,.85);--sg-glass-blur:blur(14px) saturate(130%);--sg-fallback:rgba(255,255,255,.72);--sg-guide-1:rgba(255,255,255,.62);--sg-guide-2:rgba(255,255,255,.34);--sg-input-bg:rgba(255,255,255,.16);--sg-input-bg-focus:rgba(255,255,255,.06);--sg-input-border:rgba(255,255,255,.42);--sg-input-border-focus:rgba(255,255,255,.66);--sg-scroll:#8a8a8a;--sg-scroll-hover:#757575;--sg-mascot-halo:radial-gradient(circle at 50% 42%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 68%);}
+[data-theme="dark"]{--sg-bg:#16181a;--sg-bg-grad:linear-gradient(160deg,#1b1e21 0%,#16181a 55%,#121416 100%);--sg-body-bg:radial-gradient(340px 340px at 13% 20%, rgba(80,120,170,.20) 0%, transparent 72%),radial-gradient(300px 300px at 84% 66%, rgba(0,0,0,.42) 0%, transparent 74%),radial-gradient(250px 250px at 62% 9%, rgba(61,157,255,.13) 0%, transparent 72%),radial-gradient(210px 210px at 30% 88%, rgba(255,255,255,.05) 0%, transparent 76%),radial-gradient(180px 180px at 92% 18%, rgba(255,255,255,.06) 0%, transparent 74%),radial-gradient(160px 160px at 6% 72%, rgba(0,0,0,.28) 0%, transparent 76%),repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 72px),repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 72px),linear-gradient(160deg,#1b1e21 0%,#16181a 55%,#121416 100%);--sg-surface:rgba(38,42,46,.78);--sg-surface-2:rgba(48,53,58,.92);--sg-line:#3a4048;--sg-text:#e8ebee;--sg-muted:#a8b0b8;--sg-faint:#7d858d;--sg-primary:#3d9dff;--sg-primary-fill:#2b8ae8;--sg-primary-dark:#1f74c9;--sg-primary-text:#7ab8ff;--sg-primary-soft:rgba(61,157,255,.18);--sg-on-primary:#FFFFFF;--sg-ok:#63c08f;--sg-ok-soft:rgba(34,58,46,.60);--sg-warn:#d6a44a;--sg-warn-soft:rgba(58,48,28,.60);--sg-danger:#e08b8b;--sg-danger-soft:rgba(58,32,32,.60);--sg-radius:16px;--sg-shadow:0 0 0 1px rgba(0,0,0,.30), 0 2px 10px rgba(0,0,0,.28);--sg-glass-1:rgba(255,255,255,.07);--sg-glass-2:rgba(255,255,255,.02);--sg-glass-hover-1:rgba(255,255,255,.13);--sg-glass-hover-2:rgba(255,255,255,.04);--sg-active-1:rgba(0,0,0,.22);--sg-active-2:rgba(255,255,255,.02);--sg-glass-border:rgba(255,255,255,.16);--sg-glass-hl:rgba(255,255,255,.22);--sg-glass-hl-hover:rgba(255,255,255,.34);--sg-glass-blur:blur(14px) saturate(130%);--sg-fallback:rgba(30,34,38,.86);--sg-guide-1:rgba(61,157,255,.16);--sg-guide-2:rgba(61,157,255,.06);--sg-input-bg:rgba(255,255,255,.06);--sg-input-bg-focus:rgba(255,255,255,.03);--sg-input-border:rgba(255,255,255,.14);--sg-input-border-focus:rgba(255,255,255,.30);--sg-scroll:#4a5057;--sg-scroll-hover:#5d646c;--sg-mascot-halo:radial-gradient(circle at 50% 42%, rgba(97,160,255,.24) 0%, rgba(22,24,26,0) 70%);}
+
+/* ---------- 基础 ---------- */
+*{box-sizing:border-box}
+/* 表单控件 UA 外观跟随主题：深色档 dark，浅色档 light，跟随系统由媒体查询决定 */
+:root{color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+html,body{height:100%;margin:0;padding:0}
+body{
+  font-family:"Microsoft YaHei","PingFang SC","HarmonyOS Sans SC",
+              "WenQuanYi Micro Hei",system-ui,-apple-system,sans-serif;
+  color:var(--sg-text);font-size:15px;line-height:1.6;
+  background:var(--sg-body-bg);background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sg-scroll);border:3px solid transparent;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--sg-scroll-hover)}
+
+/* NiceGUI / Quasar 的壳要全部透明，否则玻璃下面垫的是白板。
+   注意 nicegui.css 里 .nicegui-content 是 align-items:flex-start，
+   子元素宽度会缩成内容宽度（页面右侧会空一大条），必须改回 stretch。 */
+.nicegui-content{
+  padding:0!important;background:transparent!important;
+  align-items:stretch!important;gap:0!important;
+}
+.q-layout{height:100vh!important;min-height:0!important;background:transparent!important}
+.q-page-container{
+  height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important;
+  background:transparent!important;
+}
+.q-page{min-height:0!important;background:transparent!important;padding:0!important}
+
+/* ---------- 外壳 ---------- */
+.sg-shell{padding:0 0 28px;width:100%;min-width:0}
+
+/* ---------- 顶栏（sticky 毛玻璃） ---------- */
+.sg-top{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  max-width:1440px;margin:14px auto 0;width:calc(100% - 48px);
+  padding:12px 20px;
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  border:1px solid var(--sg-glass-border);
+  border-radius:var(--sg-radius);
+  box-shadow:var(--sg-shadow), inset 0 1px 0 var(--sg-glass-hl);
+}
+.sg-brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.sg-brand>div:last-child{min-width:0;height:42px;display:flex;flex-direction:column;justify-content:center}
+.sg-logo{
+  width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;
+  overflow:hidden;line-height:1;
+}
+.sg-logo img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.sg-title{font-size:20px;font-weight:700;letter-spacing:.5px;white-space:nowrap;line-height:1.2}
+.sg-sub{font-size:14px;color:var(--sg-muted);white-space:normal;line-height:1.2;margin-top:1px}
+.sg-top-actions{display:flex;align-items:center;gap:9px;flex:none}
+
+/* ---------- 按钮：玻璃 + 镜面扫光 ---------- */
+.sg-btn{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:11px;padding:9px 17px;
+  font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;
+  color:var(--sg-text);white-space:nowrap;flex:0 0 auto;
+  border:1px solid var(--sg-glass-border);
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  box-shadow:inset 0 1px 0 var(--sg-glass-hl),
+             inset 0 -1px 0 rgba(16,18,22,.04);
+  transition:background .2s cubic-bezier(.2,.8,.2,1),
+             border-color .2s cubic-bezier(.2,.8,.2,1),
+             box-shadow .2s cubic-bezier(.2,.8,.2,1),
+             transform .2s cubic-bezier(.2,.8,.2,1);
+}
+/* 115° 镜面高光：玻璃「亮」的观感主要来自这一层 */
+.sg-btn::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,
+    rgba(255,255,255,.38) 0%, rgba(255,255,255,.07) 26%,
+    rgba(255,255,255,0) 52%, rgba(255,255,255,.04) 100%);
+  opacity:.38;
+}
+.sg-btn:hover:not(:disabled){
+  transform:translateY(-1px);
+  border-color:rgba(255,255,255,.74);
+  background:linear-gradient(180deg,var(--sg-glass-hover-1),var(--sg-glass-hover-2));
+  box-shadow:inset 0 1px 0 var(--sg-glass-hl-hover);
+}
+.sg-btn:active:not(:disabled){
+  transform:translateY(1px);
+  background:linear-gradient(180deg,var(--sg-active-1),var(--sg-active-2));
+  box-shadow:inset 0 2px 6px rgba(16,18,22,.08);
+}
+.sg-btn:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.3)}
+/* NiceGUI 的 ui.html 生成块级 div，必须 flex，否则图标与文字断行 */
+.sg-btn>div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sg-btn svg{display:block;flex:0 0 auto}
+.sg-btn em,.sg-btn i{font-style:normal}
+.sg-btn span{white-space:nowrap;display:inline-block}
+
+/* 主按钮：更实更深，白字对比拉满；hover 变深而非变亮（变亮会跌破 4.5:1） */
+.sg-btn-primary{
+  color:var(--sg-on-primary);
+  border-color:rgba(255,255,255,.42);
+  background:linear-gradient(180deg,
+    #2E9BFF 0%, var(--sg-primary) 14%, var(--sg-primary-fill) 34%, #0067D5 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),
+             inset 0 -1px 0 rgba(0,50,120,.18),
+             0 0 0 3px var(--sg-primary-soft),
+             0 0 0 1px rgba(16,18,22,.04);
+}
+.sg-btn-primary::before{
+  background:linear-gradient(115deg,
+    rgba(255,255,255,.46) 0%, rgba(255,255,255,.10) 26%, rgba(255,255,255,0) 52%);
+}
+.sg-btn.sg-btn-primary:hover:not(:disabled){
+  border-color:rgba(255,255,255,.62);
+  background:linear-gradient(180deg,
+    #1E8FFF 0%, #007AEF 18%, var(--sg-primary-dark) 46%, #0057B8 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),
+             0 0 0 4px rgba(0,136,255,.24),
+             0 0 0 1px rgba(16,18,22,.04);
+}
+.sg-btn.sg-btn-primary:active:not(:disabled){
+  background:linear-gradient(180deg,#0067D5,#0057B8);
+}
+
+/* 危险：淡红玻璃（停止按钮，文字要高对比，别糊在灰底里） */
+.sg-btn-danger{
+  color:var(--sg-danger);font-weight:700;
+  border-color:rgba(255,255,255,.66);
+  background:linear-gradient(180deg,rgba(248,230,230,.26),rgba(235,205,205,.08));
+}
+.sg-btn.sg-btn-danger:hover:not(:disabled){
+  background:linear-gradient(180deg,rgba(252,238,238,.38),rgba(233,197,197,.16));
+}
+.sg-btn-sm{padding:8px 15px;font-size:14px}
+.sg-btn-icon{padding:8px 13px;font-size:14px}
+
+/* 顶栏齿轮：与顶栏同材质连续、不叠第二层模糊（避免双层框）；极淡圆角边框常态可见，hover 变亮 */
+.sg-gear{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:grid;place-items:center;
+  width:42px;height:42px;padding:0;border-radius:12px;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  border:1px solid rgba(255,255,255,.22);
+  background:transparent;
+  transition:.2s cubic-bezier(.2,.8,.2,1);
+}
+.sg-gear:hover{
+  transform:translateY(-1px);
+  border-color:var(--sg-glass-border);
+  background:linear-gradient(180deg,var(--sg-glass-hover-1),var(--sg-glass-hover-2));
+}
+.sg-gear:active{transform:translateY(1px)}
+.sg-gear img{display:block;width:28px;height:28px;object-fit:contain;pointer-events:none}
+.sg-gear div{display:contents}
+.sg-gear:focus-visible{outline:2px solid var(--sg-primary-dark);outline-offset:2px}
+
+/* ---------- 操作提示：纯文字，不加底框和装饰 ---------- */
+.sg-guide{margin:14px 24px 0}
+/* 宽屏时和下方 sg-main 对齐（同 1440 + 左右 24） */
+@media(min-width:1488px){
+  .sg-guide{margin-left:auto;margin-right:auto;max-width:1440px;width:calc(100% - 48px)}
+}
+.sg-guide-steps{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:500;color:var(--sg-muted)}
+.sg-step{display:inline;white-space:normal;min-width:0}
+.sg-step b{display:inline;margin-right:4px;font-weight:600;color:var(--sg-text)}
+
+/* ---------- 单栏（立绘卡已改为悬浮球） ---------- */
+.sg-main{
+  max-width:1440px;margin:0 auto;padding:20px 24px 56px;width:100%;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;
+}
+.sg-col-main{display:grid;gap:0;min-width:0;align-content:start}
+
+/* ---------- 卡片：玻璃主体 ---------- */
+.sg-card{
+  border-radius:var(--sg-radius);
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  border:1px solid var(--sg-glass-border);
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  box-shadow:var(--sg-shadow), inset 0 1px 0 var(--sg-glass-hl);
+  padding:18px 20px;margin-bottom:16px;
+  overflow:hidden;
+}
+.sg-card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;
+}
+.sg-card-head h2{margin:0;font-size:15px;font-weight:650;letter-spacing:.3px;line-height:1.35}
+.sg-note{font-size:14px;color:var(--sg-muted);font-weight:600;margin:0}
+.sg-card-body{padding:0}
+
+/* ---------- 表单（原生控件；旧 Quasar 组件类已随静态前端移除） ---------- */
+.sg-input{
+  appearance:none;-webkit-appearance:none;
+  background:var(--sg-input-bg);
+  color:var(--sg-text);font:inherit;font-size:15px;
+  border:1px solid var(--sg-input-border);
+  border-radius:11px;padding:10px 13px;
+  transition:background .15s,box-shadow .15s;
+}
+.sg-input:hover{border-color:var(--sg-input-border-focus)}
+.sg-input:focus{background:var(--sg-input-bg-focus);border-color:var(--sg-input-border-focus)}
+.sg-input::placeholder{color:var(--sg-faint)}
+textarea.sg-input{display:block;min-height:112px;line-height:1.6;resize:none}
+select.sg-input{
+  padding-right:34px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--sg-muted) 50%),
+                   linear-gradient(135deg,var(--sg-muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+  background-size:5px 5px,5px 5px;
+  background-repeat:no-repeat;
+}
+.sg-grid-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.sg-field{display:flex;align-items:center;gap:10px;min-width:0}
+.sg-field>label{width:82px;flex:none;color:var(--sg-muted);font-size:14px;font-weight:600;white-space:nowrap}
+/* 宽字段（输出目录/时长/码率）跨满两列，避免标签被挤成竖排、按钮被截断 */
+.sg-field-wide{grid-column:1 / -1}
+.sg-field-wide>label{width:82px}
+.sg-srcpick{display:inline-flex;align-items:center;gap:5px;width:auto!important;font-weight:600;color:var(--sg-text);cursor:pointer;white-space:nowrap}
+.sg-srcpick input{accent-color:var(--sg-primary);cursor:pointer}
+.sg-field-top{align-items:flex-start}
+.sg-field-top>label{padding-top:8px}
+.sg-tail{font-size:14px;color:var(--sg-muted);white-space:nowrap;font-weight:600}
+.sg-inline-note{font-size:14px;color:var(--sg-muted);font-weight:600}
+.sg-tag-src{
+  display:inline-flex;align-items:center;padding:3px 10px;border-radius:7px;
+  font-size:13px;font-weight:600;white-space:nowrap;
+  background:var(--sg-primary-soft);color:var(--sg-primary-text);
+  border:1px solid rgba(0,113,227,.30);
+}
+.sg-btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px}
+.sg-songs-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.sg-songs-bar .sg-btn-row{margin-top:0}
+.sg-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+/* 设置页工具按钮：4 个按钮一排（打开保存目录已移走、复制输出路径已删），每个等宽、文字完整 */
+.sg-tool-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.sg-tool-grid .sg-btn{width:100%;padding-left:8px;padding-right:8px;white-space:nowrap}
+
+/* ---------- 状态提示 ---------- */
+/* 原独立状态栏已删，状态文字改走右下角悬浮球气泡（见 .sg-ball-bubble） */
+
+/* ---------- 结果 ---------- */
+.sg-empty{
+  padding:34px 12px;text-align:center;color:var(--sg-faint);font-size:14px;
+  border:1px dashed var(--sg-input-border);border-radius:12px;
+}
+.sg-reslist{display:grid;gap:10px;max-height:min(56vh,520px);overflow:auto;padding-right:4px}
+.sg-resitem{
+  border:1px solid var(--sg-input-border);border-radius:12px;padding:11px 13px;
+  background:var(--sg-input-bg);
+}
+.sg-reshead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sg-ressong{font-size:15px;font-weight:600}
+.sg-pill{
+  display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;
+  font-size:14px;font-weight:600;white-space:nowrap;margin-left:auto;
+}
+.sg-pill-ok{background:var(--sg-ok-soft);color:var(--sg-ok)}
+.sg-pill-wait{background:var(--sg-warn-soft);color:var(--sg-warn)}
+.sg-pill-fail{background:var(--sg-danger-soft);color:var(--sg-danger)}
+.sg-resreason{font-size:13px;color:var(--sg-faint);margin-top:4px}
+.sg-cands{display:grid;gap:6px;margin-top:9px}
+.sg-cand{
+  display:flex;flex-direction:column;gap:3px;
+  border:1px solid transparent;border-radius:10px;padding:8px 11px;
+  background:rgba(255,255,255,.10);cursor:pointer;
+  transition:border-color .14s,background .14s;
+}
+.sg-cand:hover{border-color:var(--sg-primary);background:var(--sg-primary-soft)}
+.sg-cand-on{
+  border-color:var(--sg-primary);background:rgba(0,113,227,.24);
+  box-shadow:inset 3px 0 0 var(--sg-primary);
+}
+.sg-cand-l{display:flex;align-items:center;gap:8px;min-width:0}
+.sg-cand-t{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-cand-m{display:flex;gap:14px;font-size:13px;color:var(--sg-muted);flex-wrap:wrap}
+.sg-src{
+  flex:0 0 auto;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:600;
+  background:rgba(255,255,255,.20);border:1px solid var(--sg-input-border);
+}
+.sg-src-bili{background:rgba(0,161,214,.22);color:#5ac8fa;border-color:rgba(0,161,214,.5)}
+.sg-src-netease{background:rgba(229,72,72,.20);color:#ff8a8a;border-color:rgba(229,72,72,.5)}
+.sg-resfile{
+  font-size:13px;color:var(--sg-faint);margin-top:6px;word-break:break-all;
+  font-family:Consolas,"Courier New",monospace;
+}
+
+/* ---------- 悬浮球（原右栏立绘卡） ---------- */
+.sg-ball{
+  position:fixed;right:22px;bottom:22px;z-index:60;
+  width:60px;height:60px;  /* 锚点固定为小球大小，面板走绝对定位，开合不再挤动小球 */
+  font-family:inherit;
+}
+.sg-ball-knob{
+  width:60px;height:60px;border-radius:50%;cursor:grab;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  /* 留玻璃壳、不画边线：SHADOW 变量自带一圈 1px 描边，这里只保留投影 */
+  box-shadow:0 4px 14px rgba(0,0,0,.28);
+  backdrop-filter:var(--sg-glass-blur);-webkit-backdrop-filter:var(--sg-glass-blur);
+  touch-action:none;user-select:none;
+  transition:box-shadow .18s ease,transform .18s ease;
+}
+.sg-ball-knob:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(16,18,22,.18)}
+.sg-ball-knob:active{cursor:grabbing}
+.sg-ball.open .sg-ball-knob{display:flex}  /* 打开面板后小球保留，可再点它收起 */
+.sg-ball-knob::before{
+  content:"";width:56px;height:56px;border-radius:50%;
+  background:url("./assets/ball_icon.png") center/contain no-repeat;
+  transform:scale(1); /* 图片已裁成圆形，不再放大，避免方角/溢出球边 */
+  transition:transform .18s ease;
+}
+.sg-ball-knob:hover::before{transform:scale(1.05)}
+.sg-ball-panel{
+  position:absolute;right:0;bottom:calc(100% + 10px);  /* 统一贴在小球左上方 */
+  display:none;flex-direction:column;align-items:stretch;gap:10px;
+  width:min(230px,80vw);padding:14px;
+  border-radius:var(--sg-radius);
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  border:1px solid var(--sg-glass-border);
+  box-shadow:var(--sg-shadow);
+  backdrop-filter:var(--sg-glass-blur);-webkit-backdrop-filter:var(--sg-glass-blur);
+}
+.sg-ball.open .sg-ball-panel{display:flex}
+.sg-ball-bubble{
+  position:absolute;right:0;bottom:calc(100% + 10px);
+  display:none;max-width:min(280px,70vw);
+  padding:8px 12px;border-radius:14px 14px 4px 14px;
+  background:var(--sg-primary);color:var(--sg-on-primary,#fff);
+  font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:var(--sg-shadow);
+}
+/* 下载中、或刚收到一条状态提示（show-msg 由 JS 加、几秒后撤）时冒气泡 */
+.sg-ball.downloading:not(.open) .sg-ball-bubble,
+.sg-ball.show-msg:not(.open) .sg-ball-bubble{display:block;animation:sg-ball-pop .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes sg-ball-pop{from{opacity:0;transform:translateY(8px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .sg-ball.downloading:not(.open) .sg-ball-bubble,
+  .sg-ball.show-msg:not(.open) .sg-ball-bubble{animation:none}
+}
+.sg-ball-bubble-text{white-space:nowrap}
+.sg-lift{display:grid;gap:9px;padding:0}
+.sg-lift .sg-btn-primary{width:100%;padding:11px 17px;font-size:15px}
+.sg-lift-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sg-mascot{position:relative;display:flex;justify-content:center;align-items:flex-end;margin-top:2px}
+.sg-mascot::before{
+  content:"";position:absolute;inset:-4% 4% 12%;z-index:0;
+  background:var(--sg-mascot-halo);filter:blur(4px);border-radius:50%;
+  pointer-events:none;
+}
+.sg-mascot img{
+  position:relative;z-index:1;
+  display:block;width:auto;max-width:100%;max-height:min(20vh,150px);
+  height:auto;pointer-events:none;
+  filter:contrast(1.02) saturate(1.06) drop-shadow(0 6px 10px rgba(16,18,22,.10));
+}
+.sg-res-stat{margin-bottom:10px}
+.sg-summary{margin-top:9px;font-size:13px;color:var(--sg-muted);font-weight:600;
+  line-height:1.5;text-align:center}
+.sg-summary-foot{text-align:left;padding:0 14px 12px;margin-top:2px}
+
+/* ---------- 设置弹窗（NiceGUI dialog，也要玻璃） ---------- */
+.sg-dlg{
+  min-width:340px;
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2))!important;
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  border:1px solid var(--sg-glass-border)!important;
+  border-radius:14px!important;
+  box-shadow:var(--sg-shadow), inset 0 1px 0 var(--sg-glass-hl)!important;
+  padding:18px!important;
+}
+.sg-dlg-title{font-size:15px;font-weight:700;margin-bottom:12px}
+.sg-dlg .q-btn{color:var(--sg-text)!important}
+/* 设置弹窗瞬时出现：QDialog 默认 0.3s 淡入，毛玻璃背景跟着渐变，
+   观感像卡；压成 0 与悬浮球面板一致。只作用于设置弹窗子树。 */
+.q-dialog__inner:has(.sg-dlg-settings),
+.q-dialog__inner:has(.sg-dlg-settings) *{
+  transition-duration:0s!important;
+  animation-duration:0s!important;
+}
+
+/* ---------- 开关行（曲库作者优先 / Cookie 登录态） ---------- */
+.sg-switch-row{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px}
+.sg-switch-item{display:flex;align-items:center;min-width:0}
+.sg-switch .q-toggle__label{font-size:14px;color:var(--sg-text);font-weight:600;opacity:1}
+.sg-cookie-row{margin-top:6px}
+.sg-cookie-state{font-size:13px;color:var(--sg-muted);font-weight:600;line-height:1.5}
+
+/* ---------- 结果区分组头 ---------- */
+.sg-group{
+  display:flex;align-items:center;gap:9px;margin:14px 0 2px;
+  font-size:14px;font-weight:700;color:var(--sg-muted);
+}
+.sg-group:first-child{margin-top:0}
+.sg-group b{color:var(--sg-text);font-weight:700}
+.sg-group-line{flex:1;height:1px;background:var(--sg-input-border)}
+
+/* ---------- 右键菜单（NiceGUI 用 q-menu，需要跟卡片同材质） ---------- */
+.q-menu{
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2))!important;
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  border:1px solid var(--sg-glass-border)!important;
+  border-radius:12px!important;
+  box-shadow:var(--sg-shadow)!important;
+  padding:6px!important;min-width:150px;
+}
+.q-menu .q-item{min-height:34px;padding:6px 12px;border-radius:8px;font-size:14px}
+.q-menu .q-item:hover{background:var(--sg-primary-soft)}
+.q-menu .q-item__label{color:var(--sg-text)!important;font-size:14px}
+
+/* ---------- 齿轮弹窗里的分栏 ---------- */
+.sg-tabsbar{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;
+  padding-bottom:5px;border-bottom:1px solid var(--sg-glass-border)}
+.sg-tab{appearance:none;border:0;background:transparent;color:var(--sg-muted);
+  font:inherit;font-size:14px;line-height:1.2;padding:7px 12px;border-radius:8px;
+  cursor:pointer;position:relative;transition:background .15s,color .15s}
+.sg-tab:hover{background:var(--sg-surface);color:var(--sg-text)}
+.sg-tab.on{background:var(--sg-primary-soft);color:var(--sg-primary-text);
+  font-weight:700}
+.sg-tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;
+  height:2px;border-radius:2px;background:var(--sg-primary)}
+.sg-sec{font-size:13px;font-weight:700;color:var(--sg-muted);letter-spacing:.4px;
+  margin:16px 0 6px}
+.sg-sec:first-child{margin-top:2px}
+.sg-pane{display:none;flex-direction:column;gap:8px;padding:4px 0 2px;min-width:340px}
+.sg-pane.on{display:flex;animation:sg-pane-in .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes sg-pane-in{from{opacity:0;transform:translateX(6px)}
+  to{opacity:1;transform:translateX(0)}}
+.sg-pane .sg-inline-note{line-height:1.55;display:block}
+.sg-dlgrow{display:flex;align-items:center;gap:8px;min-width:0}
+.sg-wordbox{
+  height:132px;overflow:auto;border:1px solid var(--sg-input-border);
+  border-radius:10px;background:rgba(255,255,255,.06);padding:4px;min-width:0;
+}
+.sg-word{
+  padding:5px 9px;border-radius:7px;font-size:14px;cursor:pointer;
+  display:flex;justify-content:space-between;gap:8px;
+}
+.sg-word:hover{background:var(--sg-primary-soft)}
+.sg-word.on{background:var(--sg-primary-soft);outline:1px solid var(--sg-primary)}
+.sg-word .num{color:var(--sg-muted);font-size:13px}
+.sg-dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;width:100%}
+.sg-dlg-tip{font-size:13px;color:var(--sg-muted);line-height:1.6}
+/* ---------- 折叠框（设置页音质分栏）：展开后面板统一圆角 + 玻璃材质 ---------- */
+.sg-fold{
+  border-radius:12px;
+  border:1px solid var(--sg-glass-border);
+  background:linear-gradient(180deg,var(--sg-glass-1),var(--sg-glass-2));
+  backdrop-filter:var(--sg-glass-blur);
+  -webkit-backdrop-filter:var(--sg-glass-blur);
+  box-shadow:var(--sg-shadow),inset 0 1px 0 var(--sg-glass-hl);
+  overflow:hidden;
+}
+.sg-fold+.sg-fold{margin-top:8px}
+.sg-fold-head{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:10px 12px;border:0;background:transparent;
+  color:var(--sg-text);font:inherit;font-size:14px;font-weight:700;
+  text-align:left;cursor:pointer;border-radius:11px;
+}
+.sg-fold-title{flex:none}
+.sg-fold-cur{margin-left:auto;min-width:0;font-size:13px;font-weight:600;
+  color:var(--sg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-fold-arrow{flex:none;width:7px;height:7px;margin:0 3px 3px 0;
+  border-right:1.5px solid var(--sg-muted);border-bottom:1.5px solid var(--sg-muted);
+  transform:rotate(45deg);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.sg-fold.open .sg-fold-arrow{transform:rotate(-135deg);margin:3px 3px 0 0}
+.sg-fold-body{
+  border-top:1px solid var(--sg-glass-border);
+  padding:10px 12px 12px;border-radius:0 0 11px 11px;
+}
+.sg-fold:not(.open) .sg-fold-body{display:none}
+.sg-qgrid{display:flex;flex-wrap:wrap;gap:8px}
+.sg-qopt{
+  border:1px solid var(--sg-glass-border);border-radius:10px;
+  padding:7px 12px;font:inherit;font-size:13px;font-weight:600;
+  color:var(--sg-text);background:var(--sg-surface);cursor:pointer;
+  white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+}
+.sg-qopt:hover{border-color:var(--sg-primary);background:var(--sg-primary-soft)}
+.sg-qopt.on{color:var(--sg-on-primary);
+  background:linear-gradient(180deg,#2E9BFF 0%,var(--sg-primary) 14%,var(--sg-primary-fill) 34%,#0067D5 100%);
+  border-color:var(--sg-primary-dark);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.sg-qopt:focus-visible{outline:2px solid var(--sg-primary-dark);outline-offset:2px}
+.sg-qopt.is-locked,.sg-qopt.is-locked:hover{color:var(--sg-faint);background:var(--sg-surface);
+  border-color:var(--sg-glass-border);opacity:.48;cursor:not-allowed;box-shadow:none;filter:grayscale(1)}
+/* 设置弹窗：尺寸写死，切换栏目时窗口不跳动，内容在栏内滚动 */
+.sg-dlg-settings{display:flex;flex-direction:column;min-width:340px;
+  width:560px;height:600px;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px)}
+.sg-dlg-settings .sg-panes{flex:1 1 auto;min-height:0;width:100%;overflow:hidden;
+  display:flex;flex-direction:column}
+.sg-dlg-settings .sg-panes .sg-pane{flex:1 1 auto;min-height:0;width:100%;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;
+  padding:0 2px 0 0}
+.sg-dlg-settings .sg-panes .sg-pane>*{flex:0 0 auto}
+.sg-dlg-settings .sg-panes .sg-fold{flex:0 0 auto;min-height:auto}
+.sg-dlg-settings .sg-dlg-actions{flex:none}
+.sg-diag{max-height:300px;overflow:auto;font-size:13px;line-height:1.65;
+  font-family:Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;min-width:0}
+.sg-diag .ok{color:var(--sg-ok)}
+.sg-diag .bad{color:var(--sg-danger)}
+
+/* ---------- 内置使用说明弹窗（Markdown 渲染） ---------- */
+.sg-manual-dlg{width:760px;max-width:calc(100vw - 48px);
+  height:640px;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.sg-manual-md{flex:1 1 auto;min-height:0;overflow-y:auto;
+  padding-right:12px;line-height:1.75;font-size:14px}
+.sg-manual-md h1,.sg-manual-md h2,.sg-manual-md h3{
+  color:var(--sg-text);font-weight:700;margin:18px 0 10px}
+.sg-manual-md h1{font-size:22px;border-bottom:1px solid var(--sg-glass-border);padding-bottom:8px}
+.sg-manual-md h2{font-size:18px}
+.sg-manual-md h3{font-size:16px}
+.sg-manual-md p,.sg-manual-md li{color:var(--sg-text)}
+.sg-manual-md a{color:var(--sg-primary)}
+.sg-manual-md code{background:var(--sg-primary-soft);padding:1px 5px;border-radius:4px}
+.sg-manual-md pre{background:var(--sg-primary-soft);padding:12px;border-radius:8px;overflow:auto}
+.sg-manual-md table{border-collapse:collapse;width:100%;margin:12px 0}
+.sg-manual-md th,.sg-manual-md td{border:1px solid var(--sg-glass-border);
+  padding:6px 10px;text-align:left;vertical-align:top}
+.sg-manual-md th{background:var(--sg-primary-soft);font-weight:700}
+.sg-manual-md hr{border:none;border-top:1px solid var(--sg-glass-border);margin:18px 0}
+
+/* ---------- 焦点环：3:1 可见，形状不只靠颜色 ---------- */
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{
+  outline:2px solid var(--sg-primary-dark);outline-offset:2px;
+  box-shadow:0 0 0 4px var(--sg-primary-soft), inset 0 1px 0 var(--sg-glass-hl);
+}
+
+/* ---------- 降级：不支持 backdrop-filter 时用实底，保证文字可读 ---------- */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .sg-top,.sg-card,.sg-btn,.sg-gear,.sg-ball-knob,.sg-ball-panel,.sg-fold{background:var(--sg-fallback)}
+}
+
+/* ---------- 窄屏 ---------- */
+@media(max-width:1080px){
+  .sg-main{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .sg-top{padding:10px 14px;gap:10px;width:calc(100% - 28px);margin:12px auto 0}
+  .sg-guide{margin:12px 14px 0}
+  .sg-main{padding:16px 14px 40px}
+  .sg-card{padding:14px}
+  .sg-tool-grid{grid-template-columns:repeat(2,1fr)}
+  .sg-field{flex-wrap:wrap}
+  .sg-field>label{width:100%}
+  .sg-grid-settings{grid-template-columns:1fr}
+  .sg-guide-steps{flex-direction:column;gap:6px}
+}
+
+/* ---------- 原生前端容器层（替代 NiceGUI/Quasar 提供的壳） ---------- */
+.sg-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.32);padding:24px}
+.sg-modal[hidden]{display:none}
+.sg-progress{height:8px;border-radius:99px;overflow:hidden;background:var(--sg-input-bg);
+  border:1px solid var(--sg-input-border)}
+.sg-progress>i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#2E9BFF,#0071E3);transition:width .2s ease}
+.sg-switch{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;
+  color:var(--sg-text);cursor:pointer}
+.sg-switch input{width:16px;height:16px;accent-color:var(--sg-primary);cursor:pointer}
+.sg-switch.is-disabled{opacity:.38;cursor:not-allowed}
+.sg-switch.is-disabled input{cursor:not-allowed}
+.sg-toggle{display:inline-flex;gap:4px;flex-wrap:wrap}
+.sg-toggle button{border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600;
+  color:var(--sg-muted);border:1px solid var(--sg-glass-border);background:var(--sg-surface);
+  cursor:pointer}
+.sg-toggle button.on{color:var(--sg-primary-text);background:var(--sg-primary-soft);
+  border-color:var(--sg-primary)}

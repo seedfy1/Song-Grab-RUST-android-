@@ -1,0 +1,97 @@
+===== bindings/feiyu.ts =====
+// Generated from contracts/feiyu.toml — DO NOT EDIT
+
+export interface ContractMeta { schemaVersion: number; buildIdRule: string; }
+
+export interface ResolveRequest {
+  url: string;
+  trace_id: string;
+  quality: string;
+}
+
+export interface ResolveResult {
+  track_id: string;
+  playable_url: string;
+  duration_ms: number;
+  error_code: string | null;
+}
+
+export interface PlaybackState {
+  track_id: string;
+  state: string;
+  position_ms: number;
+  trace_id: string;
+}
+
+export type FeatureFlag = 'android_auto' | 'native_queue' | 'vbr_seek' | 'http_cleartext_whitelist';
+
+
+===== capabilities.android.json =====
+{
+  "identifier": "android",
+  "description": "Generated from contracts/feiyu.toml — DO NOT EDIT",
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.POST_NOTIFICATIONS"
+  ],
+  "manifest_permissions": [
+    "android.permission.INTERNET",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+  ],
+  "runtime_permissions": [
+    "android.permission.POST_NOTIFICATIONS"
+  ]
+}
+
+===== command_whitelist.json =====
+{
+  "android": [
+    "endpoint_check",
+    "endpoint_configure",
+    "playback_pause",
+    "playback_play",
+    "playback_state",
+    "resolve",
+    "restore_core",
+    "search",
+    "set_theme"
+  ],
+  "desktop": [
+    "resolve",
+    "restore_core",
+    "search",
+    "set_theme"
+  ],
+  "playback": [
+    "playback_pause",
+    "playback_play",
+    "playback_state"
+  ],
+  "schema_version": 1
+}
+
+===== error_codes.md =====
+# 生成物：错误码表（源 contracts/feiyu.toml）
+
+| code | layer | severity | runbook |
+|---|---|---|---|
+| FEIYU_CORE_ENDPOINT_EMPTY | l4 | warn | docs/runbooks/FEIYU_CORE_ENDPOINT_EMPTY.md |
+| FEIYU_CORE_NETWORK_FAILED | L2 | warn | docs/runbooks/FEIYU_CORE_NETWORK_FAILED.md |
+| FEIYU_TOOLCHAIN_NDK_AR_MISSING | G0 | error | docs/runbooks/FEIYU_TOOLCHAIN_NDK_AR_MISSING.md |
+| FEIYU_JNI_PANIC_GUARD | L3 | error | docs/runbooks/FEIYU_JNI_PANIC_GUARD.md |
+| FEIYU_PLAYBACK_FGS_TIMEOUT | Kotlin | warn | docs/runbooks/FEIYU_PLAYBACK_FGS_TIMEOUT.md |
+| FEIYU_CMD_NOT_IN_WHITELIST | l5 | error | docs/runbooks/FEIYU_CMD_NOT_IN_WHITELIST.md |
+
+===== event_names.txt =====
+# 生成物：事件名白名单（源 contracts/feiyu.toml）
+cmd.dispatch
+core.resolve.failed
+fgs.state
+intent.play
+ipc.trace.propagate
+jni.enter
+net.endpoint.load
+webview.renderer_gone

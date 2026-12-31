@@ -1,0 +1,38 @@
+肥鱼音乐 · 许可与对应源码告知
+==============================
+
+SPDX-License-Identifier: AGPL-3.0-only OR MIT
+（上游 go-music-dl / music-lib 衍生部分：AGPL-3.0-only；本包新增与改写部分：MIT）
+
+本目录随安装器一并分发，供 AGPL-3.0 第 6 节（Conveying Non-Source Forms）意义上的
+「Corresponding Source」告知使用；本文件不构成法律意见，许可义务以随附全文为准。
+
+一、许可全文
+- AGPL-3.0-only.txt  GNU Affero 通用公共许可证第 3 版全文（未作修改）
+- MIT.txt            MIT 许可全文及本包新增/改写部分声明
+
+二、对应源码入口
+本软件以「源码与产物同包分发」方式交付：完整分发包内含
+  src-tauri/          Rust 主程序源码、Cargo.toml / Cargo.lock、Tauri 配置与图标
+  src/                前端源码（index.html / main.js / player.js / CSS / assets）
+  fixtures/go_baseline.json   Go sidecar 全部 21 个源文件的逐字完整源码（含 .go 源码、go.mod / go.sum、文档与静态测试；files 字段存全文，解析 JSON 按原相对路径导出即可还原完整源码目录）
+  tests/              静态断言与契约测试
+  docs/               构建、契约、能力与交付说明
+上述内容即生成、安装、运行与修改目标码所需的源码与控制脚本；不含系统库与未作修改的
+通用工具。许可全文以公开文档化格式提供，无需任何密码或密钥即可解包、读取与复制。
+
+三、构建指令（复现目标码）
+  cd src-tauri && cargo build --release
+  先按 BUILD.md 的 Python 命令从 fixtures/go_baseline.json 的 files 字段导出还原目录，再 cd music-dl-sidecar && go build -o music-dl-sidecar.exe ./cmd/music-dl-sidecar
+  npm run tauri build -- --bundles nsis
+详见本目录 BUILD.md、fixtures/go_baseline.json 内 docs/BUILD.md 与 docs/交付校验.md。
+
+四、机器可读一致性
+退出码与语义的单一事实源为
+  fixtures/go_baseline.json 内 internal/contract/exit_codes.json
+由 tests/test_exit_code_contract.py 在 CI 重放校验（退出码 taxonomy ADR / Pact 式
+生产方验证）；散文文档不作为唯一依据。
+
+五、第三方组件
+本软件使用 Tauri、music-lib、go-music-dl 等开源组件，其许可与版权声明随各自源码
+与许可全文提供。上游项目许可标注的历史纠正见 docs/BUILD.md。

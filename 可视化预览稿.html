@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音乐可视化 · 预览稿</title>
+<!-- 直接复用产品 CSS：保证预览稿与交付包同一套视觉规则 -->
+<link rel="stylesheet" href="src/icon-buttons.css">
+<style>
+  html,body{margin:0;height:100%;background:#0e1118;font-family:system-ui,"Microsoft YaHei",sans-serif}
+  #demoHint{position:fixed;left:16px;bottom:14px;z-index:20;font-size:12px;color:rgba(255,255,255,.62);
+    background:rgba(10,14,22,.55);padding:7px 12px;border-radius:8px;pointer-events:none}
+  .sg-viz-disc img{background:radial-gradient(circle at 40% 35%,#f5d9c8,#c98d7e 45%,#5c3a42 100%)}
+</style>
+</head>
+<body>
+<!-- 与产品 src/index.html 中 #sgVisualizer 同构的 DOM（不含 Tauri / 命令面） -->
+<div id="sgVisualizer" class="sg-visualizer is-playing" role="dialog" aria-modal="true" aria-label="音乐可视化">
+  <div class="sg-viz-bg" aria-hidden="true"></div>
+  <div class="sg-viz-shade" aria-hidden="true"></div>
+  <div class="sg-viz-vignette" aria-hidden="true"></div>
+  <div class="sg-viz-inner">
+    <header class="sg-viz-head">
+      <div class="sg-viz-heading">
+        <div class="sg-viz-eyebrow">音乐可视化</div>
+        <div class="sg-viz-title" id="sgVizTitle"></div>
+        <div class="sg-viz-sub">飞轮海 · 双面飞轮海</div>
+      </div>
+      <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="sgVizClose" data-tip="返回常态" title="返回常态" aria-label="返回常态">
+        <svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-back"></use></svg><span class="sg-sr">返回常态</span>
+      </button>
+    </header>
+    <div class="sg-viz-body">
+      <div class="sg-viz-record" id="sgVizRecord">
+        <canvas class="sg-viz-ticks" id="sgVizTicks" aria-hidden="true"></canvas>
+        <div class="sg-viz-disc" id="sgVizDisc" aria-hidden="true">
+          <div class="sg-viz-grooves"></div><img id="sgVizCover" alt="">
+          <div class="sg-viz-center" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="sg-viz-stage" aria-hidden="true">
+        <div class="sg-viz-lyrics" id="sgVizLyrics" aria-live="polite"><div class="sg-viz-track" id="sgVizTrack"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="demoHint">预览稿 · 全行统一倾斜角 + 向中心收拢 + 唱片上移 + per-bin 声纹环；声纹为演示用模拟频段，产品内由 AnalyserNode 驱动</div>
+
+<script>
+/* 预览稿演示脚本：口径与产品 src/player.js 一致，但数据源是模拟频段，
+   便于脱离 Tauri/音频直接打开看效果。 */
+const LINES = ['当城市灯火都沉睡在夜色里','我把耳机音量调到刚好能听见你','风从窗缝捎来一段旧旋律',
+  '像那年夏天没说完的半句','时间把胶片洗成淡蓝色','我们却还在副歌里反复踱步','如果信号能穿过这片海',
+  '就让这一段波形替我靠岸','唱针落下 尘埃在光里浮起','所有没寄出的信都有了节拍','间奏很短 足够想完一生','再把最后一个音留给你'];
+const BARS = 120, DEPTH_STEP = 46, MAX_DIST = 6;
+const ROT = 4.5, SKEW_STEP = 12, SKEW_LIMIT = 140;
+const CENTER_BASE = -48, CENTER_PULL = 20;
+const offsetFor = (i, idx) => {
+  const d = (idx == null || idx < 0) ? 0 : (i - idx);
+  const dist = Math.abs(d);
+  const raw = CENTER_BASE - d * SKEW_STEP - dist * CENTER_PULL;
+  return Math.max(-SKEW_LIMIT, Math.min(SKEW_LIMIT, raw));
+};
+
+const page = document.getElementById('sgVisualizer');
+const track = document.getElementById('sgVizTrack'), box = document.getElementById('sgVizLyrics');
+
+// 标题：《曲名》+ 尾 2 字红色强调（textContent，不拼 innerHTML）
+(function title(){
+  const e = document.getElementById('sgVizTitle'), name = '只对你有感觉';
+  e.append('《', document.createTextNode(name.slice(0,-2)));
+  const em = document.createElement('span'); em.className='sg-viz-em'; em.textContent=name.slice(-2);
+  e.append(em, '》');
+})();
+// 氛围底用渐变代替封面（真机由 syncVisualizerMeta 填曲目封面）
+document.querySelector('.sg-viz-bg').style.backgroundImage =
+  'linear-gradient(135deg,#5b6b8c,#a8b6cf 35%,#d8c6b4 70%,#8fa4bf)';
+
+LINES.forEach((text,i)=>{
+  const d=document.createElement('div'); d.className='sg-viz-line'; d.dataset.line=String(i);
+  d.textContent=text; track.appendChild(d);
+});
+let idx = 3;
+function paint(){
+  track.querySelectorAll('.sg-viz-line').forEach(el=>{
+    const i=Number(el.dataset.line), dist=Math.min(Math.abs(i-idx),MAX_DIST);
+    el.style.setProperty('--viz-depth', (-dist*DEPTH_STEP).toFixed(1)+'px');
+    el.style.setProperty('--viz-scale', (1-dist*0.055).toFixed(3));
+    el.style.setProperty('--viz-fade', (0.72-dist*0.085).toFixed(3));
+    el.style.setProperty('--viz-rot', (-ROT).toFixed(2)+'deg');
+    el.style.setProperty('--viz-offset', offsetFor(i,idx).toFixed(1)+'px');
+    el.classList.toggle('on', i===idx);
+  });
+  const active=track.querySelector('.sg-viz-line.on');
+  if(!active){box.style.setProperty('--viz-shift','0px');return;}
+  const b=box.getBoundingClientRect(), S=track.offsetTop-box.offsetTop;
+  const A=active.offsetTop+active.offsetHeight/2;
+  box.style.setProperty('--viz-shift',(b.height/2-S-A).toFixed(1)+'px');
+}
+paint(); setInterval(()=>{idx=(idx+1)%LINES.length;paint();},2600);
+
+// 声纹环：径向 bar，环带在 disc 之外（与产品 vizDrawTicks 同几何）
+const cv=document.getElementById('sgVizTicks'), g=cv.getContext('2d');
+const bands=new Float32Array(BARS);
+function draw(){
+  const dpr=Math.min(2,window.devicePixelRatio||1), size=cv.clientWidth||460;
+  if(cv.width!==Math.round(size*dpr)){cv.width=cv.height=Math.round(size*dpr);}
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
+  const cx=size/2,cy=size/2,r0=size*0.44,maxLen=size*0.055;
+  g.lineCap='round'; g.lineWidth=Math.max(1.5,size*0.0055); let sum=0;
+  for(let k=0;k<BARS;k++){
+    const th=(k/BARS)*Math.PI*2-Math.PI/2, v=bands[k]; sum+=v;
+    g.strokeStyle='rgba(255,255,255,'+(0.55+v*0.45).toFixed(3)+')';
+    g.shadowBlur=v>0.55?size*0.012*v:0; g.shadowColor='rgba(190,220,255,.85)';
+    g.beginPath(); g.moveTo(cx+Math.cos(th)*r0,cy+Math.sin(th)*r0);
+    g.lineTo(cx+Math.cos(th)*(r0+maxLen*(0.12+v*0.88)),cy+Math.sin(th)*(r0+maxLen*(0.12+v*0.88)));
+    g.stroke();
+  }
+  page.style.setProperty('--viz-energy',Math.min(1,sum/BARS*1.6).toFixed(3));
+  requestAnimationFrame(draw);
+}
+let t=0;
+setInterval(()=>{
+  t+=0.11;
+  for(let k=0;k<BARS;k++){
+    const raw=Math.min(1,Math.abs(Math.sin(k*0.19+t*1.7))*Math.abs(Math.cos(t*0.8+k*0.03))*(1-k/170)*1.5);
+    const prev=bands[k]; bands[k]=prev+(raw-prev)*(raw>prev?0.45:0.12);
+  }
+},16);
+draw();
+</script>
+</body>
+</html>

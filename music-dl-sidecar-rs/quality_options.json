@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "note": "音质档位表的单一事实源，对齐 Go 侧 registry.ChoicesFor / music-lib 各源 ListQualityOptions 的声明口径：每个选项为 model.AudioQualityOption 的 {value,label,format,bitrate}。本包不含 music-lib 源码且沙盒无 Go 工具链，具体档位数值需在有上游源码的环境复核；命令层与音质阶梯只经 registry::choices_for 读表，不复制定义。",
+  "sources": {
+    "qq": [
+      {"value": "standard", "label": "标准", "format": "mp3", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "mp3", "bitrate": 192},
+      {"value": "exhigh", "label": "高品质", "format": "mp3", "bitrate": 320},
+      {"value": "lossless", "label": "无损", "format": "flac", "bitrate": 0},
+      {"value": "hires", "label": "Hi-Res", "format": "flac", "bitrate": 0},
+      {"value": "dolby", "label": "杜比全景声", "format": "m4a", "bitrate": 0},
+      {"value": "jymaster", "label": "超品母带", "format": "flac", "bitrate": 0}
+    ],
+    "netease": [
+      {"value": "standard", "label": "标准", "format": "mp3", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "mp3", "bitrate": 192},
+      {"value": "exhigh", "label": "极高", "format": "mp3", "bitrate": 320},
+      {"value": "lossless", "label": "无损", "format": "flac", "bitrate": 0},
+      {"value": "hires", "label": "Hi-Res", "format": "flac", "bitrate": 0},
+      {"value": "dolby", "label": "杜比全景声", "format": "mp4", "bitrate": 0},
+      {"value": "vivid", "label": "Audio Vivid", "format": "mp4", "bitrate": 0},
+      {"value": "sky", "label": "沉浸环绕", "format": "mp4", "bitrate": 0},
+      {"value": "jymaster", "label": "超品母带", "format": "flac", "bitrate": 0}
+    ],
+    "kugou": [
+      {"value": "standard", "label": "标准", "format": "mp3", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "mp3", "bitrate": 192},
+      {"value": "exhigh", "label": "高品质", "format": "mp3", "bitrate": 320},
+      {"value": "lossless", "label": "无损", "format": "flac", "bitrate": 0},
+      {"value": "hires", "label": "Hi-Res", "format": "flac", "bitrate": 0}
+    ],
+    "kuwo": [
+      {"value": "standard", "label": "标准", "format": "mp3", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "mp3", "bitrate": 192},
+      {"value": "exhigh", "label": "高品质", "format": "mp3", "bitrate": 320},
+      {"value": "lossless", "label": "无损", "format": "flac", "bitrate": 0}
+    ],
+    "migu": [
+      {"value": "standard", "label": "标准", "format": "mp3", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "mp3", "bitrate": 192},
+      {"value": "exhigh", "label": "高品质", "format": "mp3", "bitrate": 320},
+      {"value": "lossless", "label": "无损", "format": "flac", "bitrate": 0},
+      {"value": "hires", "label": "Hi-Res", "format": "flac", "bitrate": 0}
+    ],
+    "joox": [
+      {"value": "standard", "label": "标准", "format": "m4a", "bitrate": 128},
+      {"value": "higher", "label": "较高", "format": "m4a", "bitrate": 192},
+      {"value": "exhigh", "label": "高品质", "format": "m4a", "bitrate": 320}
+    ],
+    "bilibili": [
+      {"value": "standard", "label": "标准", "format": "m4a", "bitrate": 64},
+      {"value": "higher", "label": "较高", "format": "m4a", "bitrate": 128},
+      {"value": "exhigh", "label": "高品质", "format": "m4a", "bitrate": 192}
+    ]
+  }
+}

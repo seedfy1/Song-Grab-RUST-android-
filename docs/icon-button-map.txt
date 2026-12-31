@@ -1,0 +1,59 @@
+btnFoldSongs	chevron-up	收起歌单区
+btnClearSongs	trash	清空歌单
+btnImport	import	导入文件
+btnPaste	paste	粘贴
+btnTrial	search	试搜
+btnSelectAllSources	check-all	全选音源
+btnFoldSettings	chevron-up	收起设置区
+btnConfirmAll	check-all	全部确认
+btnSkipPending	skip	跳过未确认
+btnTrial2	refresh	重新试搜
+btnCopyResult	copy	复制结果
+btnCopyFailed	clipboard-x	复制失败清单
+btnClearResult	trash	清空结果
+btnFoldResult	chevron-up	收起结果区
+btnStart	ball	开始下载
+btnStop	stop	停止下载
+btnPause	pause	暂停
+btnBackDownload	back	返回下载界面
+plBtnRefreshLibrary	refresh	刷新音乐库
+plBtnLibraryReady	check-circle	检查音乐库
+plBtnClearQueue	trash	清空队列
+plBtnSearch	search	搜索
+plBtnPlaySelected	play	一键播放
+plBtnCreatePlaylist	plus	新建歌单
+plBtnRenamePlaylist	pencil	保存新名称
+plBtnDeletePlaylist	trash	删除当前歌单
+plBtnRefreshPlaylists	refresh	刷新歌单
+plBtnRemoveFromPlaylist	list-minus	从歌单移除当前播放曲目
+plBtnPlayPlaylist	play	播放选中歌单
+plBtnExportXspf	export	导出 XSPF
+plBtnExportM3u8	export	导出 M3U8
+plBtnCopyExport	copy	复制导出文本
+plBtnImportXspf	import	导入 XSPF 文本
+plBtnImportM3u8	import	导入 M3U8 文本
+plBtnFavToggle	heart	收藏当前
+plBtnResolve	link	解析当前直链
+plBtnMediaSession	sync	同步媒体会话
+plBtnMpris	data	查看 MPRIS 数据
+plBtnPrev	prev	上一首
+plBtnPlay	play / pause	播放
+plBtnStop	stop	停止播放
+plBtnNext	next	下一首
+plBtnSyncState	refresh	刷新播放状态
+plBtnShuffle	shuffle	随机：关
+plBtnMute	volume	静音
+plBtnCoverFromTrack	image	用当前曲目封面
+plBtnUploadCover	image-up	上传歌单封面
+plBtnCreateFolder	plus	新建收藏夹
+plBtnDockToggle	chevron-down	收起控制台
+plBtnUploadFolderCover	image-up	给当前选中收藏夹上传封面
+plBtnAddToPlaylistCurrent	collection-add	加入歌单
+plBtnOpenDetail	expand	打开详情页
+plBtnCloseDetail	back	返回播放界面
+plBtnDetailDockToggle	chevron-up	展开控制栏
+plBtnAppleMini	pip	迷你模式
+plBtnDesktopLyric	lyric-desktop	桌面歌词
+plBtnLocalDir	folder-open	选择本地目录
+plBtnSpectrum	visualizer	音乐可视化
+sgVizClose	back	返回常态

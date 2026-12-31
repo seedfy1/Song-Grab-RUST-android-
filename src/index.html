@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>肥鱼音乐</title>
+  <!-- 桌面歌词窗口：首帧透明 critical。旧实现只由 player.js 的 module 在执行后加
+       is-lyric-window class，外部 CSS 已先画出浅色底 → WebView2 透明合成首帧白框。
+       这里在 <head> 内联，早于任何外部 CSS/脚本，且只依赖 initialization_script 标记或 hash。 -->
+  <style id="sg-lyric-critical">
+    html.is-lyric-window,html.is-lyric-window body{background:transparent!important}
+    html.is-lyric-window body::before,html.is-lyric-window body::after{display:none!important}
+    html.is-lyric-window #app,html.is-lyric-window .sg-shell{background:transparent!important;box-shadow:none!important}
+  </style>
+  <script>
+    (function(){
+      var lyric = window.__SG_DESKTOP_LYRIC__ === true || window.location.hash === '#desktop-lyric';
+      if (lyric) document.documentElement.classList.add('is-lyric-window');
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./player.css" />
+  <link rel="stylesheet" href="./icon-buttons.css" />
+</head>
+<body>
+
+<svg class="sg-ico-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="ico-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g></symbol>
+  <symbol id="ico-check-all" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5 6.5 16.5 14 8.5"/><path d="M10 15.5 11.5 17 21.5 7"/></g></symbol>
+  <symbol id="ico-skip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></g></symbol>
+  <symbol id="ico-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14 5l2-2"/><path d="M20 20v-4h-4"/></g></symbol>
+  <symbol id="ico-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></symbol>
+  <symbol id="ico-clipboard-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="m10 11 4 4m0-4-4 4"/></g></symbol>
+  <symbol id="ico-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/><path d="M10 11v6M14 11v6"/></g></symbol>
+  <symbol id="ico-chevron-up" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14.5 6-6 6 6"/></g></symbol>
+  <symbol id="ico-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"/><path d="m11 6-6 6 6 6"/></g></symbol>
+  <symbol id="ico-stop" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></g></symbol>
+  <symbol id="ico-pause" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="3" height="14" rx="1.5"/><rect x="14" y="5" width="3" height="14" rx="1.5"/></g></symbol>
+  <symbol id="ico-play" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 19 12 8 19Z"/></g></symbol>
+  <symbol id="ico-import" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v10"/><path d="m8 9.5 4 4 4-4"/><path d="M4.5 16.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3"/></g></symbol>
+  <symbol id="ico-paste" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M9 11h6M9 14.5h6"/></g></symbol>
+  <symbol id="ico-check-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8 12.3 2.8 2.7L16.5 9"/></g></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></symbol>
+  <symbol id="ico-list-minus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M14 18h6"/></g></symbol>
+  <symbol id="ico-collection-add" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/></g></symbol>
+  <symbol id="ico-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17.5 5-4.5 3.5 3 3-2.5 4 4"/></g></symbol>
+  <symbol id="ico-image-up" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M12.5 16.5v-5M10.5 13.5l2-2 2 2"/></g></symbol>
+  <symbol id="ico-expand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h5v5"/><path d="m20 4-6 6"/><path d="M9 20H4v-5"/><path d="m4 20 6-6"/></g></symbol>
+  <symbol id="ico-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.5 6 6 6-6"/></g></symbol>
+  <symbol id="ico-heart" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></g></symbol>
+  <symbol id="ico-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 6.5 3 3"/></g></symbol>
+  <symbol id="ico-export" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4.5"/><path d="m8 8.5 4-4 4 4"/><path d="M4.5 16.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3"/></g></symbol>
+  <symbol id="ico-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M8 12h8"/></g></symbol>
+  <symbol id="ico-row-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v10.5"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></g></symbol>
+  <symbol id="ico-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16"/><path d="m16 4 4 4-4 4"/><path d="M20 16H4"/><path d="m8 12-4 4 4 4"/></g></symbol>
+  <symbol id="ico-data" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></g></symbol>
+  <symbol id="ico-prev" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5 10 12l8 7Z"/><rect x="3.5" y="5" width="2.5" height="14" rx="1"/></g></symbol>
+  <symbol id="ico-next" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l8 7-8 7Z"/><rect x="18" y="5" width="2.5" height="14" rx="1"/></g></symbol>
+  <symbol id="ico-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h2c1.5 0 2.9-.7 3.8-2l6.4-8c.9-1.2 2.3-2 3.8-2h2"/><path d="m18 3 3 3-3 3"/><path d="M3 6h2c1.5 0 2.9.7 3.8 2l1 1.3"/><path d="M14 16c.9 1.2 2.3 2 3.8 2h2"/><path d="m18 15 3 3-3 3"/></g></symbol>
+  <symbol id="ico-volume" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g></symbol>
+  <symbol id="ico-volume-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 5 5m0-5-5 5"/></g></symbol>
+<symbol id="ico-pip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="12" width="8" height="6" rx="1" fill="currentColor" stroke="none"/></g></symbol>
+<symbol id="ico-lyric-desktop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="15" rx="2"/><path d="M8 21h8M12 18v3M6 8h12M6 12h8"/></g></symbol>
+<symbol id="ico-folder-open" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-2 9H5z"/></g></symbol>
+<symbol id="ico-visualizer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></g></symbol>
+
+</svg>
+<div id="app" class="sg-shell">
+<div id="downloadView">
+
+  <!-- 顶栏 -->
+  <header class="sg-top">
+    <div class="sg-brand">
+      <div class="sg-logo"><img src="./assets/icon.ico" alt=""></div>
+      <div>
+        <div class="sg-title">肥鱼音乐</div>
+        <div class="sg-sub">歌单下载工具 · 批量解析并导出 m4a / mp3 / mp4</div>
+      </div>
+    </div>
+    <div class="sg-top-actions">
+      <button type="button" class="sg-btn sg-btn-primary sg-btn-sm" id="btnTopPlayer">去听歌</button>
+      <button class="sg-gear" id="btnGear" type="button" title="下载设置" aria-label="下载设置" aria-controls="dlgSettings">
+        <img src="./assets/icon_gear_64.png" alt="设置">
+      </button>
+    </div>
+  </header>
+
+  <!-- 指南条 -->
+  <div class="sg-guide" role="note" aria-label="使用提示">
+    <div class="sg-guide-steps">
+      <span class="sg-step"><b>1</b>粘贴歌单内容，点击「试搜」</span>
+      <span class="sg-step"><b>2</b>单击选中候选，再次单击即确认；右键取消选择</span>
+      <span class="sg-step"><b>3</b>确认完毕后，点击「开始下载」</span>
+    </div>
+  </div>
+
+  <main class="sg-main">
+    <div class="sg-col-main">
+
+      <!-- 歌单卡 -->
+      <section class="sg-card" id="cardSongs">
+        <div class="sg-card-head">
+          <h2>歌单</h2>
+          <div class="sg-note">每行一首，支持 txt / m3u 文件</div>
+          <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnFoldSongs" type="button" style="margin-left:auto;" data-tip="收起歌单区" title="收起歌单区" aria-label="收起歌单区"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-chevron-up"></use></svg><span class="sg-sr">收起歌单区</span></button>
+        </div>
+        <div class="sg-card-body" id="bodySongs">
+          <div class="sg-grid-settings">
+            <div class="sg-field sg-field-wide">
+              <label>保存目录</label>
+              <input type="text" id="outDir" class="sg-input" style="flex:1;min-width:0;max-width:calc(100% - 290px);" />
+              <button class="sg-btn sg-btn-sm" id="btnOpenOut" type="button">打开保存目录</button>
+              <button class="sg-btn sg-btn-sm" id="btnBrowse" type="button">浏览</button>
+            </div>
+            <div class="sg-field sg-field-top sg-field-wide">
+              <label>歌单内容</label>
+              <textarea id="songText" class="sg-input" spellcheck="false"
+                placeholder="晴天&#10;反方向的钟+周杰伦&#10;Shots Broiler Remix版"
+                style="width:100%;flex:1;min-width:0;"></textarea>
+            </div>
+          </div>
+          <div class="sg-songs-bar">
+            <span class="sg-note" id="songsCount">共 0 首</span>
+            <div class="sg-btn-row">
+              <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnClearSongs" type="button" data-tip="清空歌单" title="清空歌单" aria-label="清空歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-trash"></use></svg><span class="sg-sr">清空歌单</span></button>
+              <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnImport" type="button" data-tip="导入文件" title="导入文件" aria-label="导入文件"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-import"></use></svg><span class="sg-sr">导入文件</span></button>
+              <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnPaste" type="button" data-tip="粘贴" title="粘贴" aria-label="粘贴"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-paste"></use></svg><span class="sg-sr">粘贴</span></button>
+              <button class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn" id="btnTrial" type="button" data-tip="试搜" title="试搜" aria-label="试搜"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-search"></use></svg><span class="sg-sr">试搜</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 音源选择卡 -->
+      <section class="sg-card" id="cardSettings">
+        <div class="sg-card-head">
+          <h2>音源选择</h2>
+          <div class="sg-note">修改后立即生效</div>
+          <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnSelectAllSources" type="button" style="margin-left:auto;" data-tip="全选音源" title="全选音源" aria-label="全选音源"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-check-all"></use></svg><span class="sg-sr">全选音源</span></button>
+          <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnFoldSettings" type="button" data-tip="收起设置区" title="收起设置区" aria-label="收起设置区"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-chevron-up"></use></svg><span class="sg-sr">收起设置区</span></button>
+        </div>
+        <div class="sg-card-body" id="bodySettings">
+          <div class="sg-grid-settings">
+            <div class="sg-field sg-field-wide sg-sources-row">
+              <label>音源</label>
+              <label class="sg-srcpick"><input type="checkbox" id="swBili" checked> B站</label>
+              <label class="sg-srcpick"><input type="checkbox" id="swNetease" checked> 网易</label>
+              <span id="srcExtra"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 匹配结果卡 -->
+      <section class="sg-card" id="cardResult" style="margin-top:16px;">
+        <div class="sg-card-head">
+          <h2>匹配结果</h2>
+          <div class="sg-card-actions">
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnConfirmAll" type="button" data-tip="全部确认" title="全部确认" aria-label="全部确认"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-check-all"></use></svg><span class="sg-sr">全部确认</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnSkipPending" type="button" data-tip="跳过未确认" title="跳过未确认" aria-label="跳过未确认"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-skip"></use></svg><span class="sg-sr">跳过未确认</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnTrial2" type="button" data-tip="重新试搜" title="重新试搜" aria-label="重新试搜"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-refresh"></use></svg><span class="sg-sr">重新试搜</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnCopyResult" type="button" data-tip="复制结果" title="复制结果" aria-label="复制结果"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-copy"></use></svg><span class="sg-sr">复制结果</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnCopyFailed" type="button" data-tip="复制失败清单" title="复制失败清单" aria-label="复制失败清单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-clipboard-x"></use></svg><span class="sg-sr">复制失败清单</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnClearResult" type="button" data-tip="清空结果" title="清空结果" aria-label="清空结果"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-trash"></use></svg><span class="sg-sr">清空结果</span></button>
+            <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnFoldResult" type="button" data-tip="收起结果区" title="收起结果区" aria-label="收起结果区"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-chevron-up"></use></svg><span class="sg-sr">收起结果区</span></button>
+          </div>
+        </div>
+        <div class="sg-card-body sg-res-stat">
+          <div class="sg-progress" id="progress" style="width:100%;"><i></i></div>
+        </div>
+        <div class="sg-card-body" id="bodyResult">
+          <div class="sg-reslist" id="resultBox"></div>
+        </div>
+        <!-- 汇总字样：结果列表之后、卡内左下角、左对齐 -->
+        <div class="sg-summary sg-summary-foot" id="summary"><span class="sg-summary-text">共 0 首 · 成功 0（未命名 0）<br>候选数 0 · 待确认 0 · 失败 0</span></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 右下角悬浮球 -->
+  <div class="sg-ball" id="ball">
+    <div class="sg-ball-bubble"><span class="sg-ball-bubble-text">就绪</span></div>
+    <div class="sg-ball-knob" id="ballKnob"></div>
+    <div class="sg-ball-panel">
+      <div class="sg-lift">
+        <button class="sg-btn sg-btn-primary sg-ball-start sg-ico-btn" id="btnStart" type="button" data-tip="开始下载" title="开始下载" aria-label="开始下载"><img class="sg-ico-img" src="./assets/ball_icon.png" alt="" aria-hidden="true" /><span class="sg-sr">开始下载</span></button>
+        <div class="sg-lift-row">
+          <button class="sg-btn sg-btn-danger sg-btn-sm sg-ico-btn" id="btnStop" type="button" disabled data-tip="停止下载" title="停止下载" aria-label="停止下载"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-stop"></use></svg><span class="sg-sr">停止下载</span></button>
+          <button class="sg-btn sg-btn-sm sg-ico-btn" id="btnPause" type="button" disabled data-tip="暂停" title="暂停" aria-label="暂停"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-pause"></use></svg><span class="sg-sr">暂停</span></button>
+        </div>
+      </div>
+      <div class="sg-mascot"><img src="./assets/mascot_hi.png" alt=""></div>
+    </div>
+  </div>
+  <footer class="sg-mini-bar" id="dlMiniBar" aria-label="常驻播放条" hidden>
+    <img class="sg-mini-cover" id="dlMiniCover" alt="">
+    <div class="sg-mini-meta">
+      <div class="sg-mini-title" id="dlMiniTitle">尚未播放</div>
+      <div class="sg-mini-sub" id="dlMiniSub">点「去听歌」搜歌听歌</div>
+    </div>
+    <button type="button" class="sg-btn sg-btn-sm" id="dlMiniPlay">播放</button>
+    <button type="button" class="sg-btn sg-btn-sm" id="dlMiniNext">下一首</button>
+    <button type="button" class="sg-btn sg-btn-primary sg-btn-sm" id="dlMiniOpen">打开播放器</button>
+  </footer>
+</div><!-- /downloadView -->
+
+  <!-- 听歌界面：与下载界面并列，默认隐藏；顶部按钮或设置里的跳转按钮进入 -->
+  <div id="playerView" class="sg-player" hidden>
+    <header class="sg-top sg-pl-top">
+      <div class="sg-brand">
+        <div class="sg-logo"><img src="./assets/icon.ico" alt=""></div>
+        <div>
+          <div class="sg-sub">在线播放器 · 由本机 WebView 输出音频</div>
+        </div>
+      </div>
+      <div id="plStatus" class="sg-note pl-status" role="status" aria-live="polite">正在准备播放器…</div>
+      <div class="sg-top-actions">
+        <button class="sg-gear" id="plBtnSettings" type="button" title="听歌设置" aria-label="听歌设置" aria-controls="dlgSettings"><img src="./assets/icon_gear_64.png" alt="设置"></button>
+        <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn" id="btnBackDownload" data-tip="返回下载界面" title="返回下载界面" aria-label="返回下载界面"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-back"></use></svg><span class="sg-sr">返回下载界面</span></button>
+      </div>
+    </header>
+
+    <main class="sg-pl-layout">
+      <aside class="sg-card sg-pl-side" aria-label="音乐库与导航">
+        <div class="sg-card-head"><h2>音乐库</h2></div>
+        <nav class="pl-nav" aria-label="播放器栏目">
+          <button type="button" class="sg-qopt on" id="plNavResults" data-lib-tab="results">搜索结果</button>
+          <button type="button" class="sg-qopt" id="plNavQueue" data-lib-tab="queue">播放队列</button>
+          <button type="button" class="sg-qopt" id="plNavFavorites" data-lib-tab="favorites">我的收藏</button>
+          <button type="button" class="sg-qopt" id="plNavPlaylists" data-lib-tab="playlists">我的歌单</button>
+          <button type="button" class="sg-qopt" id="plNavRecent" data-lib-tab="recent">最近播放</button>
+          <button type="button" class="sg-qopt" id="plNavLocal" data-lib-tab="local">本地音乐</button>
+        </nav>
+        <div class="pl-local-bar" id="plLocalBar" hidden>
+          <span class="pl-local-note">本地音频由 asset 协议直接交给 WebView 输出，不经过在线取链与流代理。</span>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnLocalDir" data-tip="选择本地目录" title="选择本地目录" aria-label="选择本地目录"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-folder-open"></use></svg><span class="sg-sr">选择本地目录</span></button>
+        </div>
+        <div class="pl-box">
+          <div class="pl-kicker">音乐库状态</div>
+          <div class="pl-text" id="plLibStats">尚未读取音乐库</div>
+          <div class="sg-btn-row">
+            <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnRefreshLibrary" data-tip="刷新音乐库" title="刷新音乐库" aria-label="刷新音乐库"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-refresh"></use></svg><span class="sg-sr">刷新音乐库</span></button>
+            <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnLibraryReady" data-tip="检查音乐库" title="检查音乐库" aria-label="检查音乐库"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-check-circle"></use></svg><span class="sg-sr">检查音乐库</span></button>
+          </div>
+        </div>
+        <div class="pl-box pl-current-box">
+          <div class="pl-kicker">当前播放</div>
+          <div class="pl-current-row">
+            <div class="pl-current-cover" id="plSelectedCoverBox" aria-hidden="true">
+              <img id="plSelectedCover" alt="" hidden>
+              <span id="plSelectedCoverFallback">♪</span>
+            </div>
+            <div class="pl-current-info">
+              <div class="pl-text pl-current-title" id="plSelectedLabel">尚未播放</div>
+              <div class="pl-text pl-small" id="plSelectedMeta">点曲目右侧三角形即可播放。</div>
+            </div>
+          </div>
+        </div>
+        <div class="pl-box">
+          <div class="pl-kicker">队列概览</div>
+          <div class="pl-text" id="plQueueMeta">队列为空</div>
+          <div class="sg-btn-row">
+            <button type="button" class="sg-btn sg-btn-danger sg-btn-sm sg-ico-btn" id="plBtnClearQueue" data-tip="清空队列" title="清空队列" aria-label="清空队列"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-trash"></use></svg><span class="sg-sr">清空队列</span></button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="sg-card sg-pl-center" aria-label="歌曲列表">
+        <div class="sg-card-head">
+          <h2 id="plListTitle">搜索结果</h2>
+          <span class="sg-note" id="plListCount">0 首</span>
+        </div>
+        <div class="pl-search-row" id="plSearchBar">
+          <input type="text" class="sg-input pl-grow" id="plQuery" placeholder="输入歌名或歌手，例如：晴天 周杰伦" autocomplete="off">
+          <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn" id="plBtnSearch" data-tip="搜索" title="搜索" aria-label="搜索"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-search"></use></svg><span class="sg-sr">搜索</span></button>
+        </div>
+        <div class="pl-chips-box" id="plSearchOptions">
+          <div class="pl-kicker">搜索音源（至少保留一个）</div>
+          <div class="pl-chips" id="plSourceChips"></div>
+        </div>
+        <div class="pl-selection-bar" id="plPlayAllBar">
+          <div class="pl-btn-row">
+            <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn" id="plBtnPlaySelected" data-tip="一键播放" title="一键播放" aria-label="一键播放"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-play"></use></svg><span class="sg-sr">一键播放</span></button>
+          </div>
+        </div>
+
+        <div id="plPlaylistPanel" class="pl-subpanel pl-collection-panel" hidden>
+          <div class="pl-collection-head">
+            <div>
+              <div class="pl-collection-title">我的歌单</div>
+              <div class="pl-collection-count" id="plPlaylistCount"></div>
+            </div>
+            <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn pl-collection-add" id="plBtnCreatePlaylist" data-tip="新建歌单" title="新建歌单" aria-label="新建歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-plus"></use></svg><span class="sg-sr">新建歌单</span></button>
+          </div>
+          <div class="pl-collection-tip">单击打开歌单，右键可重命名、换封面、导出或删除。</div>
+          <div class="pl-folder-grid" id="plMyPlaylists"></div>
+        </div>
+
+        <!-- 收藏夹管理：多个收藏夹，名称与封面自定义；与歌单完全独立 -->
+        <div id="plFolderPanel" class="pl-subpanel pl-collection-panel" hidden>
+          <div class="pl-collection-head">
+            <div>
+              <div class="pl-collection-title">我的收藏夹</div>
+              <div class="pl-collection-count" id="plFolderCount"></div>
+            </div>
+            <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn pl-collection-add" id="plBtnCreateFolder" data-tip="新建收藏夹" title="新建收藏夹" aria-label="新建收藏夹"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-plus"></use></svg><span class="sg-sr">新建收藏夹</span></button>
+          </div>
+          <div class="pl-collection-tip" id="plFolderHint">一首歌可同时放进多个收藏夹；右键收藏夹可重命名、换封面或删除。</div>
+          <div class="pl-folder-grid" id="plFolderGrid"></div>
+        </div>
+
+        <div class="pl-list-wrap" id="plList" role="list" aria-live="polite"></div>
+      </section>
+
+      <aside class="sg-card sg-pl-now" aria-label="正在播放">
+        <div class="sg-card-head">
+          <h2>正在播放</h2>
+          <span class="pl-state" id="plPlayState">已停止</span>
+        </div>
+        <div class="pl-cover" id="plCoverBox">
+          <img id="plCover" alt="专辑封面">
+          <img id="plCoverNext" alt="" aria-hidden="true">
+          <span id="plCoverFallback">暂无封面</span>
+        </div>
+        <div class="pl-now-title" id="plTitle">尚未播放</div>
+        <div class="pl-now-sub" id="plArtist">选择一首歌曲并点「播放」</div>
+        <div class="pl-now-sub" id="plAlbum"></div>
+        <div class="pl-output" id="plOutputState" role="status" aria-live="polite">音频输出：未开始</div>
+        <div class="pl-audio-meta" id="plAudioMeta">直链：未解析 · 实际时长：--</div>
+        <div class="pl-audio-meta" id="plNowBitrate">码率：码率未知</div>
+        <div class="pl-btn-row">
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnFavToggle" data-tip="收藏当前" title="收藏当前" aria-label="收藏当前" aria-pressed="false"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-heart"></use></svg><span class="sg-sr">收藏当前</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnAddToPlaylistCurrent" data-tip="加入歌单" title="加入歌单" aria-label="加入歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-collection-add"></use></svg><span class="sg-sr">加入歌单</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnOpenDetail" data-tip="打开详情页" title="打开详情页" aria-label="打开详情页"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-expand"></use></svg><span class="sg-sr">打开详情页</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnResolve" data-tip="解析当前直链" title="解析当前直链" aria-label="解析当前直链"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-link"></use></svg><span class="sg-sr">解析当前直链</span></button>
+        </div>
+        <div class="pl-btn-row">
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnMediaSession" data-tip="同步媒体会话" title="同步媒体会话" aria-label="同步媒体会话"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-sync"></use></svg><span class="sg-sr">同步媒体会话</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnMpris" data-tip="查看 MPRIS 数据" title="查看 MPRIS 数据" aria-label="查看 MPRIS 数据"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-data"></use></svg><span class="sg-sr">查看 MPRIS 数据</span></button>
+        </div>
+        <div class="pl-fav-state pl-small" id="plFavState">当前歌曲收藏状态：未知</div>
+        <div class="pl-kicker">歌词</div>
+        <pre class="pl-lyrics" id="plLyrics">播放后自动加载歌词</pre>
+        <pre class="pl-inspector" id="plInspector" hidden></pre>
+      </aside>
+    </main>
+
+    <footer class="sg-card sg-pl-dock" id="plDock" aria-label="播放控制">
+      <div class="pl-progress-row">
+        <span class="pl-time" id="plElapsed">0:00</span>
+        <input type="range" id="plSeek" class="pl-range pl-grow" min="0" max="1000" step="1" value="0" aria-label="播放进度">
+        <span class="pl-time" id="plDuration">0:00</span>
+        <span class="pl-position" id="plPositionMeta">后端位置 0:00</span>
+        <button type="button" class="sg-btn sg-btn-sm sg-ico-btn pl-dock-toggle" id="plBtnDockToggle" data-tip="收起控制台" title="收起控制台" aria-label="收起控制台" aria-expanded="true" aria-controls="plDockBody"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"></use></svg><span class="sg-sr">收起控制台</span></button>
+      </div>
+      <div class="pl-dock-body" id="plDockBody">
+      <div class="pl-dock-row pl-dock-transport-row">
+        <div class="pl-transport">
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnPrev" data-tip="上一首" title="上一首" aria-label="上一首"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-prev"></use></svg><span class="sg-sr">上一首</span></button>
+          <button type="button" class="sg-btn sg-ico-btn sg-ico-btn-lg pl-play-toggle" id="plBtnPlay" data-state="paused" data-tip="播放" title="播放" aria-label="播放" aria-pressed="false"><svg class="sg-ico pl-ico-play" aria-hidden="true" focusable="false"><use href="#ico-play"></use></svg><svg class="sg-ico pl-ico-pause" aria-hidden="true" focusable="false"><use href="#ico-pause"></use></svg><span class="sg-sr">播放</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnStop" data-tip="停止播放" title="停止播放" aria-label="停止播放"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-stop"></use></svg><span class="sg-sr">停止播放</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnNext" data-tip="下一首" title="下一首" aria-label="下一首"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-next"></use></svg><span class="sg-sr">下一首</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnSyncState" data-tip="刷新播放状态" title="刷新播放状态" aria-label="刷新播放状态"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-refresh"></use></svg><span class="sg-sr">刷新播放状态</span></button>
+        </div>
+        <div class="pl-control-group pl-repeat-group">
+          <span class="pl-group-label">循环</span>
+          <button data-tip="不循环" title="不循环" type="button" class="sg-qopt pl-repeat" data-repeat="none">不循环</button>
+          <button data-tip="单曲循环" title="单曲循环" type="button" class="sg-qopt pl-repeat" data-repeat="track">单曲循环</button>
+          <button data-tip="列表循环" title="列表循环" type="button" class="sg-qopt pl-repeat" data-repeat="playlist">列表循环</button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnShuffle" data-tip="随机：关" title="随机：关" aria-label="随机：关"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-shuffle"></use></svg><span class="sg-sr">随机：关</span></button>
+        </div>
+      </div>
+      <div class="pl-dock-row pl-dock-utility-row">
+        <div class="pl-control-group pl-extras-group">
+          <span class="pl-group-label" id="plEqPresetLabel">音效</span>
+          <div class="sg-combobox" data-combobox="plEqPreset">
+            <button type="button" class="sg-combobox-btn" id="plEqPreset" role="combobox"
+                    aria-haspopup="listbox" aria-expanded="false" aria-controls="plEqPresetList"
+                    aria-labelledby="plEqPresetLabel" data-value="flat" data-tip="音效预设">
+              <span class="sg-combobox-value">原声</span><svg class="sg-combobox-chevron" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"></use></svg>
+            </button>
+            <ul class="sg-combobox-list" id="plEqPresetList" role="listbox" aria-labelledby="plEqPresetLabel" hidden>
+              <li role="option" data-value="flat" aria-selected="true">原声</li>
+              <li role="option" data-value="pop" aria-selected="false">流行</li>
+              <li role="option" data-value="rock" aria-selected="false">摇滚</li>
+              <li role="option" data-value="classical" aria-selected="false">古典</li>
+              <li role="option" data-value="jazz" aria-selected="false">爵士</li>
+              <li role="option" data-value="vocal" aria-selected="false">人声</li>
+              <li role="option" data-value="bass" aria-selected="false">重低音</li>
+            </ul>
+          </div>
+          <span class="pl-group-label" id="plSleepTimerLabel">定时关闭</span>
+          <div class="sg-combobox" data-combobox="plSleepTimer">
+            <button type="button" class="sg-combobox-btn" id="plSleepTimer" role="combobox"
+                    aria-haspopup="listbox" aria-expanded="false" aria-controls="plSleepTimerList"
+                    aria-labelledby="plSleepTimerLabel" data-value="0" data-tip="定时关闭">
+              <span class="sg-combobox-value">不定时</span><svg class="sg-combobox-chevron" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"></use></svg>
+            </button>
+            <ul class="sg-combobox-list" id="plSleepTimerList" role="listbox" aria-labelledby="plSleepTimerLabel" hidden>
+              <li role="option" data-value="0" aria-selected="true">不定时</li>
+              <li role="option" data-value="15" aria-selected="false">15 分钟</li>
+              <li role="option" data-value="30" aria-selected="false">30 分钟</li>
+              <li role="option" data-value="45" aria-selected="false">45 分钟</li>
+              <li role="option" data-value="60" aria-selected="false">60 分钟</li>
+              <li role="option" data-value="track" aria-selected="false">播完本曲</li>
+            </ul>
+          </div>
+                    <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnAppleMini" data-tip="迷你模式" title="迷你模式" aria-label="迷你模式" aria-pressed="false"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-pip"></use></svg><span class="sg-sr">迷你模式</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnDesktopLyric" data-tip="桌面歌词" title="桌面歌词" aria-label="桌面歌词" aria-pressed="false"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-lyric-desktop"></use></svg><span class="sg-sr">桌面歌词</span></button>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnSpectrum" data-tip="音乐可视化" title="音乐可视化" aria-label="音乐可视化" aria-pressed="false"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-visualizer"></use></svg><span class="sg-sr">音乐可视化</span></button>
+          <span class="pl-sleep-note" id="plSleepNote"></span>
+        </div>
+        <div class="pl-control-group pl-volume-speed-group">
+          <span class="pl-group-label">音量</span>
+          <input type="range" id="plVolume" class="pl-range pl-volume" min="0" max="100" step="1" value="100" aria-label="音量">
+          <span class="pl-time" id="plVolumeVal">100%</span>
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnMute" data-tip="静音" title="静音" aria-label="静音"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-volume"></use></svg><span class="sg-sr">静音</span></button>
+          <span class="pl-group-label pl-speed-label">倍速</span>
+          <button data-tip="0.5×" title="0.5×" type="button" class="sg-qopt pl-rate" data-rate="0.5">0.5×</button>
+          <button data-tip="0.75×" title="0.75×" type="button" class="sg-qopt pl-rate" data-rate="0.75">0.75×</button>
+          <button data-tip="1×" title="1×" type="button" class="sg-qopt pl-rate" data-rate="1">1×</button>
+          <button data-tip="1.25×" title="1.25×" type="button" class="sg-qopt pl-rate" data-rate="1.25">1.25×</button>
+          <button data-tip="1.5×" title="1.5×" type="button" class="sg-qopt pl-rate" data-rate="1.5">1.5×</button>
+          <button data-tip="2×" title="2×" type="button" class="sg-qopt pl-rate" data-rate="2">2×</button>
+          <span class="sg-sr" id="plRateVal">当前倍速 1×</span>
+        </div>
+        <canvas class="pl-spectrum" id="plSpectrum" width="240" height="36" aria-label="音频频谱" hidden></canvas>
+      </div>
+      </div>
+    </footer>
+    <!-- 两个选择菜单均带封面等详细信息；由 player.js 定位与填充。 -->
+    <div class="sg-pick-menu" id="plAddToPlaylistMenu" role="menu" aria-label="选择要加入的歌单" hidden></div>
+    <div class="sg-pick-menu" id="plFavFolderMenu" role="menu" aria-label="选择要加入的收藏夹" hidden></div>
+    <!-- 详情页：沉浸式「正在播放」。只呈现歌词与元数据，控制栏可折叠/展开。
+         WAI-ARIA APG Dialog(Modal)：role=dialog + aria-modal + aria-labelledby + Esc/焦点返回。 -->
+    <div class="pl-detail" id="plDetailPage" role="dialog" aria-modal="true"
+         aria-labelledby="plDetailTitle" aria-describedby="plDetailSub" hidden>
+      <div class="pl-detail-bg" aria-hidden="true"></div>
+      <div class="pl-detail-shade" aria-hidden="true"></div>
+      <div class="pl-detail-inner">
+        <header class="pl-detail-head">
+          <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnCloseDetail" data-tip="返回播放界面" title="返回播放界面" aria-label="返回播放界面"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-back"></use></svg><span class="sg-sr">返回播放界面</span></button>
+          <div class="pl-detail-heading">
+            <div class="pl-detail-eyebrow" id="plDetailEyebrow">正在播放</div>
+            <h1 class="pl-detail-title" id="plDetailTitle">尚未播放</h1>
+            <div class="pl-detail-sub" id="plDetailSub">选择一首歌曲并点「播放」</div>
+          </div>
+          <span class="pl-state" id="plDetailState">已停止</span>
+        </header>
+
+        <div class="pl-detail-body">
+          <section class="pl-detail-media" aria-label="曲目元数据">
+            <div class="pl-detail-cover" id="plDetailCoverBox">
+              <div class="pl-vinyl-disc" aria-hidden="true"></div>
+              <img id="plDetailCover" alt="专辑封面">
+              <div class="pl-vinyl-tonearm" aria-hidden="true"></div>
+              <span id="plDetailCoverFallback">暂无封面</span>
+            </div>
+            <dl class="pl-detail-meta" id="plDetailMeta">
+              <div><dt>歌手</dt><dd id="plMetaArtist">—</dd></div>
+              <div><dt>专辑</dt><dd id="plMetaAlbum">—</dd></div>
+              <div><dt>音源</dt><dd id="plMetaSource">—</dd></div>
+              <div><dt>时长</dt><dd id="plMetaDuration">—</dd></div>
+              <div><dt>码率</dt><dd id="plMetaBitrate">—</dd></div>
+              <div><dt>格式</dt><dd id="plMetaFormat">—</dd></div>
+              <div><dt>收藏</dt><dd id="plMetaFav">—</dd></div>
+              <div><dt>队列</dt><dd id="plMetaQueue">—</dd></div>
+            </dl>
+          </section>
+          <section class="pl-detail-lyrics-wrap" aria-label="歌词">
+            <div class="pl-detail-lyrics-kicker">歌词</div>
+            <pre class="pl-detail-lyrics" id="plDetailLyrics" aria-live="polite">播放后自动加载歌词</pre>
+          </section>
+        </div>
+
+        <!-- 底部控制栏：折叠态只留一条细条，展开时把 #plDock 原节点搬进来（不复制、不丢绑定） -->
+        <div class="pl-detail-dockhost" id="plDetailDockHost">
+          <div class="pl-detail-dockbar">
+            <span class="pl-detail-dockinfo" id="plDetailDockInfo">0:00 / 0:00</span>
+            <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnDetailDockToggle"
+                    data-tip="展开控制栏" title="展开控制栏" aria-label="展开控制栏"
+                    aria-expanded="false" aria-controls="plDock"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-chevron-up"></use></svg><span class="sg-sr">展开控制栏</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 歌单 / 收藏夹共用弹窗：新建与编辑只改名称、封面；导入导出等低频操作收进高级区。 -->
+    <div class="sg-modal pl-collection-modal" id="plCollectionDlg" hidden>
+      <div class="sg-dlg pl-collection-dlg" role="dialog" aria-modal="true" aria-labelledby="plCollectionTitle">
+        <div class="pl-dlg-head">
+          <div class="sg-dlg-title" id="plCollectionTitle">新建歌单</div>
+          <button type="button" class="pl-dlg-close" id="plBtnCloseCollection" aria-label="关闭弹窗">×</button>
+        </div>
+        <form id="plPlaylistForm" class="pl-collection-form" autocomplete="off">
+          <label class="pl-form-label" for="plPlaylistName">歌单名称</label>
+          <input type="text" class="sg-input pl-form-input" id="plPlaylistName" placeholder="例如：开车路上听的歌" maxlength="80" autocomplete="off">
+          <div class="pl-form-label">封面</div>
+          <div class="pl-form-cover">
+            <span class="pl-cover-preview pl-form-preview" id="plPlaylistCoverPreview" aria-hidden="true"><span>无封面</span></span>
+            <div class="pl-form-cover-side">
+              <div class="pl-form-cover-btns">
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnCoverFromTrack" data-tip="用当前曲目封面" title="用当前曲目封面" aria-label="用当前曲目封面"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-image"></use></svg><span class="sg-sr">用当前曲目封面</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnUploadCover" data-tip="上传歌单封面" title="上传歌单封面" aria-label="上传歌单封面"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-image-up"></use></svg><span class="sg-sr">上传歌单封面</span></button>
+                <button type="button" class="pl-link-btn" id="plBtnClearPlaylistCover">清除自定义封面</button>
+              </div>
+              <div class="pl-form-tip">可选用当前歌曲封面或上传图片；不设置时，自动显示歌单第一首歌的封面。</div>
+            </div>
+          </div>
+          <details class="pl-adv" id="plPlaylistAdvanced">
+            <summary>导入、导出与其他操作</summary>
+            <div class="pl-adv-body">
+              <div class="pl-adv-label">当前歌单</div>
+              <div class="pl-btn-row">
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnRefreshPlaylists" data-tip="刷新歌单" title="刷新歌单" aria-label="刷新歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-refresh"></use></svg><span class="sg-sr">刷新歌单</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnRemoveFromPlaylist" data-tip="从歌单移除当前播放曲目" title="从歌单移除当前播放曲目" aria-label="从歌单移除当前播放曲目"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-list-minus"></use></svg><span class="sg-sr">从歌单移除当前播放曲目</span></button>
+                <button type="button" class="sg-btn sg-btn-primary sg-btn-sm sg-ico-btn" id="plBtnPlayPlaylist" data-tip="播放选中歌单" title="播放选中歌单" aria-label="播放选中歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-play"></use></svg><span class="sg-sr">播放选中歌单</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnExportXspf" data-tip="导出 XSPF" title="导出 XSPF" aria-label="导出 XSPF"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-export"></use></svg><span class="sg-sr">导出 XSPF</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnExportM3u8" data-tip="导出 M3U8" title="导出 M3U8" aria-label="导出 M3U8"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-export"></use></svg><span class="sg-sr">导出 M3U8</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnCopyExport" data-tip="复制导出文本" title="复制导出文本" aria-label="复制导出文本"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-copy"></use></svg><span class="sg-sr">复制导出文本</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnRenamePlaylist" data-tip="保存新名称" title="保存新名称" aria-label="保存新名称"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-pencil"></use></svg><span class="sg-sr">保存新名称</span></button>
+                <button type="button" class="sg-btn sg-btn-danger sg-btn-sm sg-ico-btn" id="plBtnDeletePlaylist" data-tip="删除当前歌单" title="删除当前歌单" aria-label="删除当前歌单"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-trash"></use></svg><span class="sg-sr">删除当前歌单</span></button>
+              </div>
+              <textarea id="plExportOutput" class="sg-input pl-export" rows="4" readonly hidden></textarea>
+              <div class="pl-adv-label">导入歌单文本（使用上面的歌单名称，留空则用默认名）</div>
+              <textarea id="plImportText" class="sg-input pl-export" rows="4" placeholder="粘贴 XSPF 或 M3U8 文本"></textarea>
+              <div class="pl-btn-row">
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnImportXspf" data-tip="导入 XSPF 文本" title="导入 XSPF 文本" aria-label="导入 XSPF 文本"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-import"></use></svg><span class="sg-sr">导入 XSPF 文本</span></button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnImportM3u8" data-tip="导入 M3U8 文本" title="导入 M3U8 文本" aria-label="导入 M3U8 文本"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-import"></use></svg><span class="sg-sr">导入 M3U8 文本</span></button>
+              </div>
+            </div>
+          </details>
+          <input type="file" id="plPlaylistCoverFile" accept="image/*" hidden>
+        </form>
+        <form id="plFolderForm" class="pl-collection-form" autocomplete="off" hidden>
+          <label class="pl-form-label" for="plFolderName">收藏夹名称</label>
+          <input type="text" class="sg-input pl-form-input" id="plFolderName" placeholder="例如：睡前循环" maxlength="80" autocomplete="off">
+          <div class="pl-form-label">封面</div>
+          <div class="pl-form-cover">
+            <span class="pl-cover-preview pl-form-preview" id="plFolderCoverPreview" aria-hidden="true"><span>无封面</span></span>
+            <div class="pl-form-cover-side">
+              <div class="pl-form-cover-btns">
+                <button type="button" class="sg-btn sg-btn-sm" id="plBtnFolderCoverFromTrack">用当前歌曲封面</button>
+                <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="plBtnUploadFolderCover" data-tip="给当前选中收藏夹上传封面" title="给当前选中收藏夹上传封面" aria-label="给当前选中收藏夹上传封面"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-image-up"></use></svg><span class="sg-sr">给当前选中收藏夹上传封面</span></button>
+                <button type="button" class="pl-link-btn" id="plBtnClearFolderCover">清除自定义封面</button>
+              </div>
+              <div class="pl-form-tip">可选用当前歌曲封面或上传图片；不设置时，自动显示收藏夹第一首歌的封面。</div>
+            </div>
+          </div>
+          <input type="file" id="plFolderCoverFile" accept="image/*" hidden>
+        </form>
+        <div class="pl-dlg-actions">
+          <button type="button" class="sg-btn sg-btn-sm" id="plBtnCancelCollection">取消</button>
+          <button type="button" class="sg-btn sg-btn-primary sg-btn-sm" id="plBtnSaveCollection">创建歌单</button>
+        </div>
+      </div>
+    </div>
+    <audio id="plAudio" preload="metadata"></audio>
+  </div><!-- /playerView -->
+
+  <!-- 设置弹窗（齿轮） -->
+  <div class="sg-modal sg-dlg-settings-wrap" id="dlgSettings" hidden>
+    <div class="sg-dlg sg-dlg-settings">
+      <div class="sg-dlg-title">设置</div>
+      <div class="sg-tabsbar">
+        <button type="button" class="sg-tab on" data-pane="general">常规</button>
+        <button type="button" class="sg-tab" data-pane="account">账号</button>
+        <button type="button" class="sg-tab" data-pane="words">匹配</button>
+        <button type="button" class="sg-tab" data-pane="other">外观与其他</button>
+      </div>
+      <div class="sg-panes">
+        <!-- 常规 -->
+        <div class="sg-pane on" data-pane="general">
+          <div class="sg-sec">时长限制</div>
+          <div class="sg-inline-note">只要这个区间内的版本，0 表示不限。默认 50 ~ 720 秒。</div>
+          <div class="sg-dlgrow">
+            <input type="number" id="durMin" class="sg-input" value="50" min="0" style="width:96px;">
+            <span class="sg-tail">秒 ～</span>
+            <input type="number" id="durMax" class="sg-input" value="720" min="0" style="width:96px;">
+            <span class="sg-tail">秒</span>
+          </div>
+          <div class="sg-sec">码率</div>
+          <div class="sg-inline-note">格式/码率不再决定扩展名，最终扩展名按实际落盘格式。</div>
+          <div class="sg-fold" id="foldBiliQuality">
+            <button type="button" class="sg-fold-head" aria-expanded="false">
+              <span class="sg-fold-title">B站音质</span>
+              <span class="sg-fold-cur" id="biliQualityCur">192k-AAC-m4a</span>
+              <svg class="sg-fold-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#ico-chevron-up"></use></svg>
+            </button>
+            <div class="sg-fold-body">
+              <div class="sg-qgrid" id="biliQualityGrid">
+                <button type="button" class="sg-qopt" data-q="hires">Hi-Res无损-FLAC-flac</button>
+                <button type="button" class="sg-qopt" data-q="atmos">杜比全景声-EC-3-m4a</button>
+                <button type="button" class="sg-qopt on" data-q="high">192k-AAC-m4a</button>
+                <button type="button" class="sg-qopt" data-q="standard">132k-AAC-m4a</button>
+                <button type="button" class="sg-qopt" data-q="low">64k-AAC-m4a</button>
+              </div>
+            </div>
+          </div>
+          <div class="sg-fold" id="foldNeteaseQuality">
+            <button type="button" class="sg-fold-head" aria-expanded="false">
+              <span class="sg-fold-title">网易云音质</span>
+              <span class="sg-fold-cur" id="neteaseQualityCur">高品质320k-MP3-mp3</span>
+              <svg class="sg-fold-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#ico-chevron-up"></use></svg>
+            </button>
+            <div class="sg-fold-body">
+              <div class="sg-qgrid" id="neteaseQualityGrid">
+                <button type="button" class="sg-qopt" data-q="master">超清母带-WAV-wav</button>
+                <button type="button" class="sg-qopt" data-q="spatial">沉浸环绕声-FLAC-flac</button>
+                <button type="button" class="sg-qopt" data-q="vivid">臻音全景声-MP3-mp3</button>
+                <button type="button" class="sg-qopt" data-q="atmos">杜比全景声-FLAC-flac</button>
+                <button type="button" class="sg-qopt" data-q="hires">Hi-Res无损-FLAC-flac</button>
+                <button type="button" class="sg-qopt" data-q="lossless">无损音质-FLAC-flac</button>
+                <button type="button" class="sg-qopt on" data-q="high">高品质320k-MP3-mp3</button>
+                <button type="button" class="sg-qopt" data-q="higher">较高品质192k-MP3-mp3</button>
+                <button type="button" class="sg-qopt" data-q="standard">标准音质128k-MP3-mp3</button>
+              </div>
+            </div>
+          </div>
+          <div class="sg-fold" id="foldSidecarQuality">
+            <button type="button" class="sg-fold-head" aria-expanded="false">
+              <span class="sg-fold-title">多源音质</span>
+              <span class="sg-fold-cur" id="sidecarQualityCur">自动回退</span>
+              <svg class="sg-fold-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#ico-chevron-up"></use></svg>
+            </button>
+            <div class="sg-fold-body">
+              <div class="sg-qgrid" id="sidecarQualityGrid"></div>
+              <div class="sg-inline-note" id="sidecarQualityNote">档位表读取中…</div>
+            </div>
+          </div>
+        </div>
+        <!-- 账号 -->
+        <div class="sg-pane" data-pane="account">
+          <div class="sg-sec">账号登录</div>
+          <div class="sg-inline-note">选择音源后导入 Cookie（不选文本则弹文件选择），或扫码登录；各源 Cookie 独立存放，内容不显示、不记录。</div>
+          <div class="sg-btn-row" style="margin-top:2px;">
+            <div class="sg-combobox" data-combobox="srcCookieSel" style="flex:1;min-width:0;">
+              <button type="button" class="sg-combobox-btn" id="srcCookieSel" role="combobox"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="srcCookieSelList"
+                      aria-label="选择要导入 Cookie 的音源" data-value="" data-tip="选择音源">
+                <span class="sg-combobox-value">选择音源</span><svg class="sg-combobox-chevron" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"></use></svg>
+              </button>
+              <ul class="sg-combobox-list" id="srcCookieSelList" role="listbox" aria-label="选择要导入 Cookie 的音源" hidden></ul>
+            </div>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnImportSourceCookie">导入该源 Cookie</button>
+          </div>
+          <div class="sg-btn-row" style="margin-top:2px;">
+            <input type="password" id="srcCookiePaste" class="sg-input" placeholder="粘贴该源 Cookie 内容（不显示、不记录）" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;" />
+          </div>
+          <div class="sg-inline-note" id="srcCookieState">多源 Cookie：未导入</div>
+          <div class="sg-inline-note" id="neteaseCookieState">未导入（可选；导入后可取网易云高品质及以上音质）</div>
+          <div class="sg-btn-row" style="margin-top:2px;">
+            <div class="sg-combobox" data-combobox="qrSourceSel" style="flex:1;min-width:0;">
+              <button type="button" class="sg-combobox-btn" id="qrSourceSel" role="combobox"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="qrSourceSelList"
+                      aria-label="选择扫码登录的音源" data-value="" data-tip="选择音源">
+                <span class="sg-combobox-value">选择音源</span><svg class="sg-combobox-chevron" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"></use></svg>
+              </button>
+              <ul class="sg-combobox-list" id="qrSourceSelList" role="listbox" aria-label="选择扫码登录的音源" hidden></ul>
+            </div>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnQrLoginMulti">扫码登录该源</button>
+          </div>
+          <label class="sg-switch" id="wrapCookieSw"><input type="checkbox" id="swCookie">使用 Cookie 登录态</label>
+          <div class="sg-inline-note" id="cookieState">正在读取程序目录 cookies.txt…</div>
+          <div class="sg-sec">清缓存</div>
+          <div class="sg-btn-row" style="margin-top:2px;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnClearCache">清除登录态与缓存</button>
+          </div>
+          <div class="sg-inline-note">清空 WebView 内存与磁盘 Cookie、删除程序目录 cookies.txt / netease_cookie.txt / source_cookies.json 后重新加载页面；音乐库、收藏、设置与壁纸不受影响。</div>
+        </div>
+        <!-- 匹配 -->
+        <div class="sg-pane" data-pane="words">
+          <div class="sg-sec">优先级词条</div>
+          <div class="sg-inline-note">出场无预设（默认无词条）；仅对 B站生效。词条越靠上，优先级越高，当视频标题出现这个词时，该视频会被优先选中。</div>
+          <div class="sg-wordbox" id="wordBox"></div>
+          <div class="sg-dlgrow" style="margin-top:8px;">
+            <input type="text" id="wordInput" class="sg-input" placeholder="输入一个词，回车添加" style="flex:1;min-width:0;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnAddWord">添加</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnResetWords">恢复默认</button>
+          </div>
+          <div class="sg-btn-row" style="margin-top:8px;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnDelWord">删除</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnUpWord">上移</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnDownWord">下移</button>
+          </div>
+        </div>
+        <!-- 外观与其他 -->
+        <div class="sg-pane" data-pane="other">
+          <div class="sg-sec">外观</div>
+          <div class="sg-toggle" id="themeToggle">
+            <button type="button" data-theme-val="dark">深色</button>
+            <button type="button" class="on" data-theme-val="light">浅色</button>
+            <button type="button" data-theme-val="system">跟随系统</button>
+          </div>
+          <div class="sg-inline-note">切换后立即生效，偏好存到程序目录 theme.json。</div>
+          <div class="sg-sec">界面材质</div>
+          <div class="sg-toggle" id="materialToggle">
+            <button type="button" class="on" data-material-val="matte">磨砂玻璃</button>
+            <button type="button" data-material-val="liquid">液态玻璃</button>
+            <button type="button" data-material-val="mica">云母MICA</button>
+            <button type="button" data-material-val="rimlit">棱光 · Rimlit Material</button>
+          </div>
+          <div class="sg-inline-note">磨砂玻璃为原样；液态玻璃为折射材质；云母 MICA 为 Fluent 的云母、亚克力与烟雾组合材质；棱光 · Rimlit Material 为标准材质 + Vibrancy 与边缘光学。选择自动保存，重启后保留。</div>
+          <div class="sg-sec">背景壁纸</div>
+          <div class="sg-toggle" id="wallpaperToggle">
+            <button type="button" class="on" data-wallpaper-val="none">无壁纸</button>
+          </div>
+          <div class="sg-btn-row" style="margin-top:6px;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnImportWallpaper">导入壁纸…</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnClearWallpaper">清除自定义壁纸</button>
+          </div>
+          <input type="file" id="wallpaperFile" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="sg-inline-note" id="wallpaperState">默认无壁纸；导入后自动保存，四种界面材质下都显示。</div>
+          <div class="sg-sec">其他</div>
+          <div class="sg-btn-row" style="margin-top:0;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnManual">使用说明</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnUpdate">更新</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnDiag">接口诊断</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnExportNeed">导出待补清单</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnExportMetrics">导出故障统计</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnRetryFailed">重试失败项</button>
+          </div>
+          <div class="sg-sec">更新与维护</div>
+          <div class="sg-inline-note">更新源留空则用内置地址。换成自己的清单地址即可自定义渠道。</div>
+          <div class="sg-dlgrow">
+            <input type="text" id="updateUrl" class="sg-input" placeholder="https://…/version.json" style="flex:1;min-width:0;">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnSaveUrl">保存</button>
+          </div>
+          <div class="sg-btn-row">
+            <button type="button" class="sg-btn sg-btn-sm" id="btnRestoreCore" disabled title="单一可执行架构，无旧核心备份可恢复">恢复上次备份的核心</button>
+            <button type="button" class="sg-btn sg-btn-sm" id="btnErrorLog">查看报错</button>
+          </div>
+          <div class="sg-sec">听歌界面</div>
+          <div class="sg-inline-note">下载与听歌分成两个界面；当前外观材质与壁纸会继续沿用。</div>
+          <div class="sg-btn-row">
+            <button type="button" class="sg-btn sg-btn-primary sg-btn-sm" id="btnJumpPlayer">跳转到播放器</button>
+          </div>
+          <div class="sg-inline-note" id="verNote">当前版本 </div>
+        </div>
+      </div>
+      <div class="sg-dlg-actions">
+        <button type="button" class="sg-btn sg-btn-sm" id="btnCloseSettings">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 扫码登录弹窗 -->
+  <div class="sg-modal" id="dlgQr" hidden>
+    <div class="sg-dlg">
+      <div class="sg-dlg-title" id="qrDlgTitle">扫码登录 B 站</div>
+      <div class="sg-dlg-tip" id="qrDlgTip">用手机 B 站 App 扫一扫，并在手机上点确认。</div>
+      <img id="qrImg" alt="二维码" style="width:200px;height:200px;display:block;margin:10px auto;">
+      <div class="sg-dlg-tip" id="qrMsg">等待扫码…</div>
+      <div class="sg-dlg-actions"><button type="button" class="sg-btn sg-btn-sm" id="btnCloseQr">取消</button></div>
+    </div>
+  </div>
+
+  <!-- 使用说明弹窗 -->
+  <div class="sg-modal" id="dlgManual" hidden>
+    <div class="sg-dlg sg-manual-dlg">
+      <div class="sg-dlg-title">使用说明</div>
+      <div class="sg-manual-md" id="manualBody"></div>
+      <div class="sg-dlg-actions"><button type="button" class="sg-btn sg-btn-sm" id="btnCloseManual">关闭</button></div>
+    </div>
+  </div>
+
+</div>
+<script type="module" src="./main.js"></script>
+<script type="module" src="./player.js"></script>
+
+<div id="sgMiniOverlay" class="sg-mini-overlay" hidden>
+  <div class="sg-mini-cover-wrap"><img id="sgMiniCover" alt="" draggable="false"></div>
+  <div class="sg-mini-shade"></div>
+  <div class="sg-mini-meta"><strong id="sgMiniTitle">未在播放</strong><span id="sgMiniArtist"></span></div>
+  <div class="sg-mini-controls">
+    <button type="button" class="sg-mini-btn" id="sgMiniPrev" data-tip="上一首" aria-label="上一首"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-prev"></use></svg><span class="sg-sr">上一首</span></button>
+    <button type="button" class="sg-mini-btn" id="sgMiniPlay" data-tip="播放" aria-label="播放"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-play"></use></svg><span class="sg-sr">播放</span></button>
+    <button type="button" class="sg-mini-btn" id="sgMiniNext" data-tip="下一首" aria-label="下一首"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-next"></use></svg><span class="sg-sr">下一首</span></button>
+    <button type="button" class="sg-mini-btn" id="sgMiniLyric" data-tip="桌面歌词" aria-label="桌面歌词"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-lyric-desktop"></use></svg><span class="sg-sr">桌面歌词</span></button>
+    <button type="button" class="sg-mini-btn" id="sgMiniExit" data-tip="退出迷你模式" aria-label="退出迷你模式"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-expand"></use></svg><span class="sg-sr">退出迷你模式</span></button>
+  </div>
+</div>
+<!-- 音乐可视化：点击「音乐可视化」后由常态切换而来的全屏形态。
+     唱片用 animation-play-state 控制旋转，暂停保持角度；环绕声纹由
+     AnalyserNode.getByteFrequencyData 的 per-bin 数据在 canvas 上做径向映射，
+     环带位于唱片之外；歌词舞台用 perspective + translateZ 做近大远小。
+     不搬 B 站播放器 UI 与视频字幕；不使用 scrollIntoView（避免牵动祖先链）。 -->
+<div id="sgVisualizer" class="sg-visualizer" role="dialog" aria-modal="true"
+     aria-label="音乐可视化" hidden>
+  <div class="sg-viz-bg" aria-hidden="true"></div>
+  <div class="sg-viz-shade" aria-hidden="true"></div>
+  <div class="sg-viz-vignette" aria-hidden="true"></div>
+  <div class="sg-viz-inner">
+    <header class="sg-viz-head">
+      <div class="sg-viz-heading">
+        <div class="sg-viz-eyebrow">音乐可视化</div>
+        <div class="sg-viz-title" id="sgVizTitle">尚未播放</div>
+        <div class="sg-viz-sub" id="sgVizSub"></div>
+      </div>
+      <button type="button" class="sg-btn sg-btn-sm sg-ico-btn" id="sgVizClose" data-tip="返回常态" title="返回常态" aria-label="返回常态"><svg class="sg-ico" aria-hidden="true" focusable="false"><use href="#ico-back"></use></svg><span class="sg-sr">返回常态</span></button>
+    </header>
+    <div class="sg-viz-body">
+      <div class="sg-viz-record" id="sgVizRecord">
+        <canvas class="sg-viz-ticks" id="sgVizTicks" aria-hidden="true"></canvas>
+        <div class="sg-viz-disc" id="sgVizDisc" aria-hidden="true">
+          <div class="sg-viz-grooves"></div>
+          <img id="sgVizCover" alt="">
+          <div class="sg-viz-center" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="sg-viz-stage" aria-hidden="true">
+        <div class="sg-viz-lyrics" id="sgVizLyrics" aria-live="polite"><div class="sg-viz-track" id="sgVizTrack"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="sgDesktopLyric" class="sg-desktop-lyric" hidden>
+  <div class="sg-lyric-grip" aria-hidden="true">⠿</div>
+  <div id="sgLyricLines" class="sg-lyric-lines"></div>
+  <div id="sgLyricDiag" class="sg-lyric-diag" role="status" aria-live="polite" hidden></div>
+  <button type="button" id="sgLyricClose" class="sg-lyric-close" aria-label="关闭桌面歌词">×</button>
+</div>
+<div id="sgLocalTagDlg" class="sg-tag-dlg" hidden role="dialog" aria-modal="true" aria-labelledby="sgTagHead">
+  <h3 id="sgTagHead">编辑本地音频标签</h3>
+  <input type="hidden" id="sgTagPath">
+  <label>歌名<input class="sg-input" id="sgTagTitle" type="text"></label>
+  <label>歌手<input class="sg-input" id="sgTagArtist" type="text"></label>
+  <label>专辑<input class="sg-input" id="sgTagAlbum" type="text"></label>
+  <div class="sg-tag-actions">
+    <button type="button" class="sg-btn sg-btn-sm" id="sgTagSave">保存并回读校验</button>
+    <button type="button" class="sg-btn sg-btn-sm" id="sgTagCancel">取消</button>
+  </div>
+</div>
+</body>
+</html>

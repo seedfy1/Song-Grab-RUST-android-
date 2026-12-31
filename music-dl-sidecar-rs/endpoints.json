@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "音源 HTTP 端点声明（迁移占位）。Go 侧由 music-lib 各源客户端内部持有平台 API，本包不含该上游源码且沙盒出口白名单拒绝音源域名，故默认留空：端点未配置时 MusicLibClient 返回与「上游网络失败」同口径的错误（generic/3），不伪造数据。接入真实音源实现可填此表，或经 providers::set_provider_factory 注入等价 Rust 实现。",
+  "endpoints": {
+    "qq": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "netease": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "kugou": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "kuwo": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "migu": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "joox": {"search": "", "playlist": "", "lyrics": "", "download": ""},
+    "bilibili": {"search": "", "playlist": "", "lyrics": "", "download": ""}
+  }
+}

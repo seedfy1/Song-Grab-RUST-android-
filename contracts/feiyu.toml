@@ -1,0 +1,247 @@
+# 肥鱼音乐契约单一事实源（Δ-06）
+# 规则：本文件是命令 / DTO / 错误码 / 事件 / 能力位的唯一真相。
+# 其余产物一律由 scripts/gen-contracts.sh 派生，禁止手工同步第二份。
+# 改这里 → 跑 gen-contracts.sh → gate.sh G1 校验无漂移。
+
+[meta]
+schema_version = 1
+package = "songgrab"
+sidecar = "music-dl-sidecar-rs"
+# [U] 待 S0 出口由 docs/version-pins.md 回填
+build_id_rule = "<commit>-<version_pins_hash>-<abi>"
+
+# ---- 命令白名单（INV-04：双白名单、逻辑一份）----
+# scope: desktop | android | both；android 侧由 src-tauri/src/android.rs 转 commands::dispatch
+# [U] 本表为 S0 骨架，S2/S8 逐项与 l5/commands.rs 现有 dispatch 对齐后再锁死。
+[[commands]]
+name = "search"
+scope = "both"
+contract = "C-01"
+inv = "INV-04"
+layer = "l5"
+since = "S2"
+
+[[commands]]
+name = "resolve"
+scope = "both"
+contract = "C-02"
+inv = "INV-04"
+layer = "L1"
+since = "S2"
+
+[[commands]]
+name = "set_theme"
+scope = "both"
+contract = "C-01"
+inv = "INV-04"
+layer = "l5"
+since = "S8"
+
+[[commands]]
+name = "restore_core"
+scope = "both"
+contract = "C-01"
+inv = "INV-04"
+layer = "l5"
+since = "S8"
+
+[[commands]]
+name = "playback_play"
+scope = "android"
+contract = "C-04"
+inv = "INV-01"
+layer = "Kotlin"
+since = "S3"
+
+[[commands]]
+name = "playback_pause"
+scope = "android"
+contract = "C-04"
+inv = "INV-01"
+layer = "Kotlin"
+since = "S3"
+
+[[commands]]
+name = "playback_state"
+scope = "android"
+contract = "C-04"
+inv = "INV-01"
+layer = "Kotlin"
+since = "S3"
+
+[[commands]]
+name = "endpoint_configure"
+scope = "android"
+contract = "C-05"
+inv = "INV-10"
+layer = "l4"
+since = "S2"
+
+[[commands]]
+name = "endpoint_check"
+scope = "android"
+contract = "C-05"
+inv = "INV-10"
+layer = "l4"
+since = "S2"
+
+# ---- 错误码字典（Δ-05 / G5-5）----
+# 每条必须对应 docs/runbooks/<code>.md；Detect 类行动项强制回写（S11）。
+[[errors]]
+code = "FEIYU_CORE_ENDPOINT_EMPTY"
+layer = "l4"
+severity = "warn"
+message = "未配置音源端点，无法发起解析"
+user_text = "请先配置音源端点；未配置时如实失败，不伪造数据（generic/3 口径）"
+runbook = "docs/runbooks/FEIYU_CORE_ENDPOINT_EMPTY.md"
+since = "S2"
+
+[[errors]]
+code = "FEIYU_CORE_NETWORK_FAILED"
+layer = "L2"
+severity = "warn"
+message = "端点连通或解析失败（TLS / 权限 / 白名单 / 响应格式）"
+user_text = "网络或音源不可用，请查看连通自检结果"
+runbook = "docs/runbooks/FEIYU_CORE_NETWORK_FAILED.md"
+since = "S2"
+
+[[errors]]
+code = "FEIYU_TOOLCHAIN_NDK_AR_MISSING"
+layer = "G0"
+severity = "error"
+message = "交叉编译找不到 NDK 的 llvm-ar / clang（ring 的 C/汇编）"
+user_text = "构建环境问题，请检查 NDK_HOME 与 CC_*/AR_* 接线"
+runbook = "docs/runbooks/FEIYU_TOOLCHAIN_NDK_AR_MISSING.md"
+since = "S0"
+
+[[errors]]
+code = "FEIYU_JNI_PANIC_GUARD"
+layer = "L3"
+severity = "error"
+message = "JNI 边界捕获到 unwind 型 panic，已转错误码"
+user_text = "内部错误，已生成诊断包"
+runbook = "docs/runbooks/FEIYU_JNI_PANIC_GUARD.md"
+since = "S3"
+
+[[errors]]
+code = "FEIYU_PLAYBACK_FGS_TIMEOUT"
+layer = "Kotlin"
+severity = "warn"
+message = "Media3 前台态 600000 ms 窗口异常，播放服务被回收"
+user_text = "播放被系统中断，可从通知恢复"
+runbook = "docs/runbooks/FEIYU_PLAYBACK_FGS_TIMEOUT.md"
+since = "S3"
+
+[[errors]]
+code = "FEIYU_CMD_NOT_IN_WHITELIST"
+layer = "l5"
+severity = "error"
+message = "命令未登记双白名单，已拒绝"
+user_text = "内部契约错误，已生成诊断包"
+runbook = "docs/runbooks/FEIYU_CMD_NOT_IN_WHITELIST.md"
+since = "S2"
+
+# ---- 事件名（E-01，G5-1 覆盖检查）----
+# tag 决定归因树分派（可诊断性方案 5.3 / Δ-02）
+[[events]]
+name = "intent.play"
+tag = "FeiyuUI"
+layer = "UI"
+contract = "C-01"
+
+[[events]]
+name = "cmd.dispatch"
+tag = "FeiyuCmd"
+layer = "l5"
+contract = "C-01"
+
+[[events]]
+name = "core.resolve.failed"
+tag = "FeiyuCore"
+layer = "L1"
+contract = "C-02"
+
+[[events]]
+name = "net.endpoint.load"
+tag = "FeiyuCore"
+layer = "l4"
+contract = "C-05"
+
+[[events]]
+name = "jni.enter"
+tag = "FeiyuBridge"
+layer = "L3"
+contract = "C-03"
+
+[[events]]
+name = "fgs.state"
+tag = "FeiyuPlayback"
+layer = "Kotlin"
+contract = "C-04"
+
+[[events]]
+name = "webview.renderer_gone"
+tag = "FeiyuShell"
+layer = "Kotlin"
+contract = "C-04"
+
+[[events]]
+name = "ipc.trace.propagate"
+tag = "FeiyuPlayback"
+layer = "Kotlin"
+contract = "C-04"
+
+# ---- Android 权限 / 能力位（C-06，两层各自核对）----
+[[capabilities]]
+permission = "android.permission.INTERNET"
+kind = "manifest"
+since = "S1"
+
+[[capabilities]]
+permission = "android.permission.FOREGROUND_SERVICE"
+kind = "manifest"
+since = "S3"
+
+[[capabilities]]
+permission = "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+kind = "manifest"
+since = "S3"
+
+[[capabilities]]
+permission = "android.permission.POST_NOTIFICATIONS"
+kind = "runtime"
+since = "S3"
+
+# ---- DTO（C-02：跨层只传 DTO，不暴露复杂 Rust 类型）----
+[[dtos]]
+name = "ResolveRequest"
+fields = ["url", "trace_id", "quality"]
+
+[[dtos]]
+name = "ResolveResult"
+fields = ["track_id", "playable_url", "duration_ms", "error_code"]
+
+[[dtos]]
+name = "PlaybackState"
+fields = ["track_id", "state", "position_ms", "trace_id"]
+
+# ---- 运行期特性开关（Δ-12：每轮只翻一个 flag）----
+[[features]]
+name = "android_auto"
+default = false
+since = "S9"
+
+[[features]]
+name = "native_queue"
+default = false
+since = "S9"
+
+[[features]]
+name = "vbr_seek"
+default = false
+since = "S9"
+
+[[features]]
+name = "http_cleartext_whitelist"
+default = false
+since = "S2"

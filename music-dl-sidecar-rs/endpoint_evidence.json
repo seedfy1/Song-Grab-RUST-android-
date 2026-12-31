@@ -1,0 +1,78 @@
+{
+  "schema": "songgrab.endpoint-evidence/v1",
+  "verified_on": "2026-12-30",
+  "authority": "pkg.go.dev/github.com/guohuiyuan/music-lib/<pkg>?tab=source（上游包级 source 视图摘录）",
+  "purpose": "把 Rust 进程内 music-dl-sidecar-rs 的端点接线从『信息不足』推进到『可追溯证据』。本文件是接线依据，不是可用端点表：endpoints.json 仍全空，未据此填入任何值。",
+  "rules": [
+    "只记录权威资料中逐字出现的常量，不推断、不拼接、不补全路径",
+    "每条带 source 与 kind；kind=referer 的不是 API，不得填进 endpoints.json 的端点位",
+    "榜单类常量覆盖的是 toplist 能力，不是 search/playlist/lyrics/download 四类端点",
+    "实际调用还需请求参数构造、签名/加密算法、响应体解析；这些在本包内无上游源码、无开放网络，属信息不足"
+  ],
+  "packages": {
+    "qq": {
+      "source": "https://pkg.go.dev/github.com/guohuiyuan/music-lib/qq?tab=source",
+      "constants": [
+        {"name": "SearchReferer", "value": "http://m.y.qq.com", "kind": "referer"},
+        {"name": "DownloadReferer", "value": "http://y.qq.com", "kind": "referer"},
+        {"name": "LyricReferer", "value": "https://y.qq.com/portal/player.html", "kind": "referer"},
+        {"name": "TopListAPI", "value": "https://u.y.qq.com/cgi-bin/musicu.fcg", "kind": "toplist"},
+        {"name": "TopListSongsAPI", "value": "https://c.y.qq.com/v8/fcg-bin/fcg_v8_tolist_cp.fcg", "kind": "toplist"}
+      ],
+      "files_seen": ["account.go", "album.go", "crypto.go", "download.go", "login.go", "lyric.go", "playlist.go", "qq.go", "quality.go", "song.go", "toplist.go", "user_playlist.go"],
+      "missing": ["Search 的完整 API URL 与参数", "GetDownloadURL 的取链端点与签名", "GetLyrics 端点", "GetPlaylistSongs 端点", "crypto.go 的签名算法与响应体形状"]
+    },
+    "kugou": {
+      "source": "https://pkg.go.dev/github.com/guohuiyuan/music-lib/kugou?tab=source",
+      "constants": [
+        {"name": "MobileReferer", "value": "http://m.kugou.com", "kind": "referer"},
+        {"name": "KugouSignKey", "value": "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt", "kind": "sign_key"},
+        {"name": "KugouLiteSign", "value": "LnT6xpN3khm36zse0QzvmgTZ3waWdRSA", "kind": "sign_key"},
+        {"name": "VIPInfoAPI", "value": "https://vip.kugou.com/recharge/roleinfo", "kind": "account"},
+        {"name": "TopListAPI", "value": "http://mobilecdn.kugou.com/api/v3/rank/list", "kind": "toplist"},
+        {"name": "TopListSongsAPI", "value": "http://mobilecdn.kugou.com/api/v3/rank/song", "kind": "toplist"}
+      ],
+      "files_seen": [],
+      "missing": ["搜索 API URL 与 KugouLiteAppID/Ver/Key 的完整参数构造", "取链/歌词/歌单端点", "签名算法逐字实现", "响应体 JSON 形状"]
+    },
+    "kuwo": {
+      "source": "https://pkg.go.dev/github.com/guohuiyuan/music-lib/kuwo?tab=source",
+      "constants": [
+        {"name": "TopListAPI", "value": "http://www.kuwo.cn/rankList", "kind": "toplist"},
+        {"name": "TopListSongsAPI", "value": "http://kbangserver.kuwo.cn/ksong.s", "kind": "toplist"},
+        {"name": "HotSongTopListID", "value": "16", "kind": "id"},
+        {"name": "DefaultHotSongLimit", "value": "100", "kind": "limit"},
+        {"name": "MaxHotSongLimit", "value": "200", "kind": "limit"},
+        {"name": "UserAgent", "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36", "kind": "header"}
+      ],
+      "files_seen": [],
+      "missing": ["搜索 API URL 与参数", "取链/歌词/歌单端点", "响应体形状（含 anti 反爬参数处理）"]
+    },
+    "migu": {
+      "source": "https://pkg.go.dev/github.com/guohuiyuan/music-lib/migu?tab=source",
+      "constants": [
+        {"name": "Referer", "value": "http://music.migu.cn/", "kind": "referer"},
+        {"name": "TopListAPI", "value": "https://app.u.nf.migu.cn/bmw/rank/rank-index/v2.0", "kind": "toplist"},
+        {"name": "TopListFallbackAPI", "value": "https://app.c.nf.migu.cn/pc/bmw/rank/rank-index/v1.0", "kind": "toplist"},
+        {"name": "TopListSongsAPI", "value": "https://app.c.nf.migu.cn/bmw/rank/rank-info/v1.0", "kind": "toplist"}
+      ],
+      "files_seen": [],
+      "notes": ["DecryptAudio 解密 Migu Z3D 流：密钥为解密后 app code 的 MD5 大写十六进制拼接 androidFileKey，逐字节 cipher[i] - streamKey[i % 32]"],
+      "missing": ["搜索 API URL 与参数", "取链/歌词/歌单端点", "MIGUM3 歌单歌曲接口", "Z3D 解密所需 app code 与 androidFileKey 的完整链路"]
+    },
+    "joox": {
+      "source": "https://pkg.go.dev/github.com/guohuiyuan/music-lib/joox",
+      "constants": [],
+      "files_seen": [],
+      "missing": ["包级常量未取到逐字摘录；OpenJOOX 接口与网页数据兜底的 URL、参数、响应形状均属信息不足"]
+    }
+  },
+  "capability_table_authority": "https://pkg.go.dev/github.com/guohuiyuan/music-lib（README 能力矩阵）",
+  "capability_table_note": "上游 README 声明 7 源均支持搜索/下载/歌词，joox 的歌单搜索与歌曲解析标为不可用，migu 歌单搜索/推荐/歌曲/链接解析标为不可用。此为上游声明，不等于本 Rust 进程内实现已具备：endpoints.json 仍全空。",
+  "next_steps": [
+    "在具备上游 music-lib 逐文件源码与开放网络的环境，把每个包的真实 Search/GetDownloadURL/GetLyrics/GetPlaylistSongs 端点、参数构造与签名算法逐字核对",
+    "按核对结果填 music-dl-sidecar-rs/endpoints.json 与 quality_options.json，并让 MusicLibClient 的通用 JSON 契约解析适配真实响应形状",
+    "或经 providers::set_provider_factory 注入等价 Rust provider 实现，绕过声明式端点表",
+    "接线后用真实网络烟测逐源验证，未验证前不得把端点可达等同于能力可用"
+  ]
+}
