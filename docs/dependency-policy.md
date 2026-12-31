@@ -14,8 +14,11 @@ ureq = { version = "2", features = ["native-tls"] }   # 或 ["json","native-tls"
 ureq = { version = "2", features = ["tls"] }          # rustls + 编译期内嵌根集
 ureq = { version = "2", features = ["json", "tls"] }
 ```
-改后同一个 check 收敛到单一失败点：`cc-rs: failed to find tool "aarch64-linux-android-ar"`（ring 的 C/汇编要 NDK clang/ar）。
-这实证了 v4 R-01 与 DR-03：**rustls 路线比 native-tls 轻得多**（后者还要 arm64 OpenSSL sysroot），且残留问题只是工具链接线。
+改后同一个 check 收敛到**同一条 NDK 工具链接线**（`ring` 的 C/汇编）；不同环境进度会先撞上不同缺口：
+- 产出端 Linux x86_64 首轮探针：`cc-rs: failed to find tool "aarch64-linux-android-ar"`
+- 执行端 aarch64 宿主（装宿主 gcc 解决 `linker 'cc' not found` 后，依赖解析全通过、无 openssl）：`cc-rs: failed to find tool "aarch64-linux-android-clang"`
+
+**不是"ar 改成 clang"，而是 ar 与 clang 都必须由 NDK 的 `toolchains/llvm/prebuilt/*/bin` 提供**；出现哪个报错只取决于编译推进到哪一步。这实证了 v4 R-01 与 DR-03：**rustls 路线比 native-tls 轻得多**（后者还要 arm64 OpenSSL sysroot），残留问题只是工具链接线，TLS 方向本身无问题。
 
 **连带改动（必须，否则桌面门禁回归）**：`tests/test_m3_prefetch_static.py` 的 A5 断言原硬编码 `native-tls` 行，已改为检查 rustls 口径并反向断言 `native-tls` 不在 Cargo.toml，保留"零新增 crate"语义。这与前面 Q29~Q39 的"清理过时断言"同类。
 

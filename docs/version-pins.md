@@ -45,14 +45,28 @@
 
 `cargo-ndk 4.1.2`、`cargo-nextest ≥0.9.150`、`cargo-deny 0.20.2`、`cargo-audit 0.22.2`、`cargo-vet 0.10.2`、`cargo-cyclonedx`、`cargo-machete`、`cargo-semver-checks`、`insta 1.47.2`、`sccache 0.18.0`、`cargo-watch`。
 
-## 5. `[U]` 待你侧回填（不阻塞 S0 出包）
+## 5. `[U]` 归属重界定（v2，解决执行端指出的"流程矛盾"）
 
-| 项 | 需要的值 | 影响 |
+> 原口径把"无 `[U]` 残留"写成 S0 出口第 4 项，但表里混了**只能等 `tauri android init` 模板倒推**的项，造成 S0 永远出不了口。v2 按"谁能在 S0 消解"拆分，并把 S0 出口第 4 项改为：**S0 相关项无 `[U]`；S1 模板项显式挂 S1 出口**。
+
+### 5.1 S0 已钉（转 `[F]`，由 `.github/workflows/android.yml` 的 `android-check` job 提供证据）
+
+| 项 | 值 | 证据 |
 |---|---|---|
-| JDK | 17 或 25（现有 11.0.33.1 不够 Gradle 9 / Kotlin 2） | 构建 |
-| NDK | 版本 + `toolchains/llvm/prebuilt/*/bin` 绝对路径 | DR-03 分支、G0 的 `AR_*`/`CC_*` |
-| SDK | Platform 36 / Build-Tools / Platform-Tools / cmdline-tools 是否齐 | S1 合并 manifest |
-| Gradle / AGP / Kotlin | 由**你侧 `tauri-cli` 模板**倒推的实际钉值 | DR-01；官方 2.12 模板为 Gradle v9 + Kotlin v2，社区 2.12.6 模板钉 9.6.1 / 9.3.1 / 2.2.10，仅作候选 |
-| L0–L3 职责各一句 | — | `docs/layer-map.md` 终稿 |
+| JDK | **17**（temurin） | `android.yml` → `actions/setup-java@v4` / `JAVA_VERSION` |
+| NDK | **r28**（确切补丁版本由 `sdkmanager --list` 上游清单倒推，不手写） | `android.yml` → `NDK_MAJOR` + `NDK_VER` 动态解析 |
+| SDK | **Platform 36 / Build-Tools 36.0.0 / Platform-Tools / cmdline-tools** | `android.yml` → `sdkmanager --install` |
+| 4 target | 4/4 | `dtolnay/rust-toolchain@stable` 的 `targets` |
+| 构建宿主 | `ubuntu-latest` **x86_64** | 官方 SDK/NDK 无 linux-aarch64 构建（执行端实测 404） |
 
-回填后把本表标 `[F]`、`docs/version-pins.md` 的 hash 变化会进入新 `build_id`，符合"同 build_id 可重建"要求。
+> 这样执行端**不需要照填钉值**：产出端已把可钉项写进 CI 代码，`docs/version-pins.md` 的 hash 变化进入新 `build_id`，符合"同 build_id 可重建"。
+
+### 5.2 保留 `[U]`，显式移到 **S1 出口** 消解（不阻塞 S0）
+
+| 项 | 为什么只能 S1 | 消解方式 |
+|---|---|---|
+| Gradle / AGP / Kotlin 实际钉值 | 必须由 `tauri android init` 生成的 `gen/android` 模板倒推（DR-01 禁手写臆测） | S1 init 后读 `gradle-wrapper.properties` / `build.gradle.kts` 回填并标 `[F]` |
+| L0–L3 职责各一句 | 属 `docs/layer-map.md` 终稿，需你对既有分层的口径 | S1 工单附一句即可 |
+| targetSdk 36 vs 模板 37 覆盖 | 模板值要 init 后才可见 | S1 单列工单（DR-02） |
+
+回填后同样标 `[F]`；hash 变化进新 `build_id`。

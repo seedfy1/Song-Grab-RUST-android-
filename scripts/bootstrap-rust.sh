@@ -22,5 +22,6 @@ registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"
 [net]
 git-fetch-with-cli = true
 EOF
+export PATH="$CARGO_HOME/bin:$PATH"
 rustc -V; cargo -V; rustup target list --installed
 echo "BOOTSTRAP_OK（工具链在会话级空间，重启即失；产物与脚本落工作区持久化）"

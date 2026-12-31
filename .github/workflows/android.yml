@@ -1,6 +1,9 @@
-# S0 CI 骨架：快速反馈 + G0/G1/G5 门禁。
+# S0/v2 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
 # 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
 # 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
+# v2 说明：构建宿主必须是 x86_64 —— 官方 Android SDK/NDK 无 linux-aarch64 构建
+#（执行端实测 android-ndk-r28-linux-aarch64.zip / commandlinetools-linux-aarch64 均 404），
+# 故 android-check job 跑在 ubuntu-latest x86_64 runner，绕开手机的架构限制。
 name: android-gate
 
 on:
@@ -37,3 +40,48 @@ jobs:
         with:
           name: gate-summary
           path: gate.json
+
+  # S0 出口第 3 项：cargo check --target aarch64-linux-android 在 NDK clang 下过。
+  # 只做 check，不 init、不出 APK（那是 S1/S4）；加 job 而非改 gate job，保持最小改动。
+  android-check:
+    runs-on: ubuntu-latest                 # x86_64，官方 SDK/NDK 唯一提供的构建宿主
+    env:
+      CARGO_INCREMENTAL: 1
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../cargo-target
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+      JAVA_VERSION: '17'
+      SDK_PLATFORM: 'android-36'
+      SDK_BUILD_TOOLS: '36.0.0'
+      NDK_MAJOR: '28'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: mozilla-actions/sccache-action@v0.0.6
+      - uses: Swatinem/rust-cache@v2
+      - uses: android-actions/setup-android@v3
+      - name: 'Pin SDK/NDK from upstream list (DR-01: 不手写补丁版本号)'
+        run: |
+          # 从 sdkmanager 上游清单倒推当前 r28 的确切版本，避免臆测
+          NDK_VER="$(sdkmanager --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
+          sdkmanager --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "PINNED_NDK=$NDK_VER" >> "$GITHUB_ENV"
+      - name: 'Android cross check (S0 exit num 3)'
+        run: |
+          bash scripts/check-android-target.sh > android-check.log 2>&1 || { cat android-check.log; exit 1; }
+          cat android-check.log
+      - name: Upload check evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-check
+          path: android-check.log

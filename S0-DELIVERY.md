@@ -1,98 +1,88 @@
-# feiyu-android-S0-v1 交付说明（四件套）
+# feiyu-android-S0-v2 交付说明（四件套 · S0 收尾）
 
-> 交付说明文件名用 ASCII，避免 zip 跨工具解包出现中文名乱码（包2 既有教训）；正文仍为中文。
-> 轮次：**S0 / v1**（合并版 S0 12 项 + TLS 口径修正）
-> 分工：我出源码包（本 zip）；你编译 + 开窗验收断言盲区（`工作分工_源码包与开窗验收.md`）。
-> 解包方式：把包内文件**按相对路径覆盖到源码根**（`cp -a feiyu-android-S0-v1/. <源码根>/`），新增目录不影响既有文件。
+> 文件名用 ASCII，避免 zip 跨工具解包出现中文名乱码（包2 既有教训）；正文为中文。
+> 轮次：**S0 / v2**（仍是 S0 轮次的收尾，**不是 S1**）。v1 已由执行端跑完，证据 6/7 项通过、缺 1 项。
+> 分工：我出源码包；你编译 + 开窗验收断言盲区（`工作分工_源码包与开窗验收.md`）。
+> 解包：在已铺好的**断言清理后桌面基线**上覆盖 `cp -a feiyu-android-S0-v2/. <源码根>/`。
+> 前提：已有 214 文件基线（sha256 `6e4b51fd…`、目录计数 57/12/14、覆盖前 39 PASS / 0 FAIL、Q39 存在）。
 
 ---
 
-## 一、变更文件清单
+## 一、变更文件清单（相对 v1，共 6 个文件）
 
-### 修改（5）
-| 文件 | 改动 |
-|---|---|
-| `src-tauri/Cargo.toml` | `ureq 2` feature `native-tls` → `tls`(rustls)，加 TLS 口径注释 |
-| `src-tauri/Cargo.lock` | 重新解析：移除 `native-tls` / `openssl*` / `schannel` / `security-framework*`，补 rustls 链；**tauri 保持 2.13.1** |
-| `music-dl-sidecar-rs/Cargo.toml` | `["json","native-tls"]` → `["json","tls"]` |
-| `music-dl-sidecar-rs/Cargo.lock` | 同上，openssl 链清零 |
-| `tests/test_m3_prefetch_static.py` | A5 断言从硬编码 `native-tls` 改为 rustls 口径 + 反向断言（只禁依赖声明、不禁注释），保留"零新增 crate"语义 |
+| 文件 | 改动 | 来源 |
+|---|---|---|
+| `scripts/check-android-target.sh` | **修 bug**：改为在 `music-dl-sidecar-rs/` 内运行（本仓无根 `Cargo.toml`），去掉 `-p`；NDK 的 `llvm-ar` 与 `aarch64-linux-android*-clang` 一起自动推导并打印 `NDK_AR` / `NDK_CLANG`；缺基线时给明确 FATAL | 执行端发现 1 |
+| `.github/workflows/android.yml` | **新增 `android-check` job**（不改原 `gate` job）：ubuntu-latest x86_64、JDK 17、SDK 36 / Build-Tools 36.0.0 / platform-tools、**NDK r28**（确切补丁版本由 `sdkmanager --list` 上游清单倒推，不手写）、跑 `check-android-target.sh`、上传 `android-check.log` | 用户裁决"构建放 GitHub 工作流" |
+| `docs/version-pins.md` | §5 重界定 `[U]`：S0 可钉项转 `[F]`（由 CI 代码为证）；Gradle/AGP/Kotlin 与 L0–L3 职责显式移到 **S1 出口** | 执行端"流程矛盾" |
+| `docs/dependency-policy.md` | 更正：**ar 与 clang 是同一条 NDK 接线上的两个缺口**，不是把 ar 改成 clang；补执行端 aarch64 宿主的第二阶段实证 | 执行端发现 2 |
+| `docs/runbooks/FEIYU_TOOLCHAIN_NDK_AR_MISSING.md` | 同上口径；Triage 加 `NDK_AR`/`NDK_CLANG`、宿主 gcc 前置；Mitigation 去掉 `-p` | 执行端发现 2 |
+| `S0-DELIVERY.md` | 本文件，更新为 v2 四件套 | — |
 
-### 新增（30）
-- **契约（Δ-06）**：`contracts/feiyu.toml`、`contracts/README.md`、`contracts/generated/` 6 份生成物
-- **脚本（7）**：`scripts/gen-contracts.sh`、`gate.sh`、`check-android-target.sh`、`diag-bundle.sh`、`inject-build-id.sh`、`bootstrap-rust.sh`、`quick-feedback.sh`
-- **docs**：`version-pins.md`、`layer-map.md`、`event-schema.md`、`error-codes.md`、`dependency-policy.md`、`runbooks/RUNBOOK-TEMPLATE.md` + 6 个错误码 runbook
-- **ADR（Δ-13，7 篇）**：`docs/decisions/0001`~`0007`
-- **策略 / CI**：`deny.toml`、`deny.exceptions.md`、`.github/workflows/android.yml`
-- **本说明**：`S0-DELIVERY.md`
+**未动**：`contracts/feiyu.toml`、6 份生成物（真相未变，`CONTRACTS_OK: 6` 应仍成立）、两处 `Cargo.toml`、两份 `Cargo.lock`、`tests/`、7 篇 ADR、`deny.toml`、`gate.sh`、`diag-bundle.sh` 等。
 
 ---
 
 ## 二、改动说明 + 归因假设
 
-**本轮唯一变量：TLS / 依赖口径（Δ-10），不动任何业务逻辑、不动 `l5/commands.rs`。**
+**本轮唯一变量：工具链接线与 CI 通道（S0 出口第 3 项的达成手段）。不碰业务代码、不改契约真相、不 `tauri android init`、不出 APK。**
 
-- **实证**：原 `cargo check --target aarch64-linux-android --locked` 以 `openssl-sys 0.9.119: Could not find directory of OpenSSL installation` 失败；依赖链 `ureq 2.12.1 → native-tls 0.2.18 → openssl-sys`。切 rustls 后失败收敛为 `cc-rs: failed to find tool "aarch64-linux-android-ar"`，即只剩 NDK clang/ar 接线（v4 R-01 的预期）。
-- **归因假设**：Android 交叉编译不需要、也不应带 arm64 OpenSSL sysroot；rustls + 编译期内嵌根集是更轻且与 `network_security_config.xml` HTTPS 口径一致的路径。
-- **连带**：A5 是**过时断言**（要求保留 native-tls 行），与上一轮清理 Q29~Q39 同类；反转后桌面 39 项等价性不回归（已实测）。
-- **如实修正**：此前资料写"ureq 3 默认 rustls + ring"不准确，本仓实际是 ureq 2.12.1 + native-tls；见 `docs/dependency-policy.md`。
+- **采纳发现 1**：脚本在仓库根跑 `cargo check -p …` 必然失败（`could not find 'Cargo.toml'`），是本包缺陷。改为 `cd music-dl-sidecar-rs` 后运行，cargo-ndk 分支同理。
+- **采纳发现 2（但精确化）**：不是"把 `-ar` 更正为 `clang`"，而是**两者都要由 NDK 提供**。我侧首轮先撞 `ar`，你侧 aarch64 宿主装宿主 gcc 解决 `linker 'cc' not found` 后推进到 `clang`——这是同一条接线的不同进度，不是口径冲突。错误码 `FEIYU_TOOLCHAIN_NDK_AR_MISSING` **名称保留**（字典/ runbook 闭环不能为改名而动），内容覆盖两个缺口。
+- **归因假设**：TLS 方向已证实无问题（你侧 `openssl-sys` 不在依赖图、rustls 0.23.49 + ring 0.17.14）；唯一剩余阻塞是 NDK clang/ar，交给 x86_64 runner 的 NDK r28 即可闭合。
+- **裁决 A/B**：**采纳 A 的精神，但重新界定为 S0/v2 收尾**——不是"出 S1 的 CI"，而是产出端出本包 + 扩展 CI，你 push 到 remote 跑一次补出口第 3 项，4/4 全过后再进 S1。B（带 1 项未过进 S1 且在本机 init）会污染工程，否决。
+- **`[U]` 答复（你问的两个选项都不完全照搬）**：**现在由产出端在 CI 里直接钉死可钉项**（JDK 17 / NDK r28 / SDK 36 / 4 target），**不需要你照填**；模板倒推项（Gradle/AGP/Kotlin、L0–L3 职责、targetSdk 36 vs 37）**保留 `[U]` 并显式移到 S1 出口**消解。S0 出口第 4 项口径随之改为"S0 相关项无 `[U]`；S1 模板项挂 S1 出口"。
 
 ---
 
 ## 三、你要执行的命令
 
 ```bash
-# 0) 环境（按 docs/version-pins.md 回填 [U] 后）
-export JAVA_HOME=... ANDROID_HOME=... NDK_HOME=...
-source scripts/quick-feedback.sh          # Δ-11 快速反馈（可选）
+# 0) 覆盖本包（基线与 S0/v1 已在源码根上）
+cp -a feiyu-android-S0-v2/. <源码根>/
 
-# 1) 契约与门禁（不依赖 Android 工具链）
-bash scripts/gen-contracts.sh
-bash scripts/gate.sh G0 G1 G4 G5 > gate.json       # 贴这份 JSON 摘要
-FEIYU_FULL_GATE=1 bash scripts/gate.sh G1          # 你侧有 rustfmt/clippy/pkg-config 时跑完整 G1
+# 1) 本地静态门禁（本机 aarch64 可跑，无需 NDK）
+bash scripts/gen-contracts.sh --check               # 期望 CONTRACTS_OK: 6 generated artifacts in sync
+bash scripts/gate.sh G0 G1 G4 G5 > gate.json        # 工单贴这份 JSON 摘要
+python3 music-dl-sidecar-rs/tests/equivalence_static.py   # 39 PASS / 0 FAIL
+python3 tests/test_build_gate_static.py ; python3 tests/test_rust_sidecar_static.py
+python3 tests/test_m3_prefetch_static.py
 
-# 2) 交叉编译探针（DR-03 自动按 NDK 版本分支）
-NDK_HOME=$NDK_HOME bash scripts/check-android-target.sh
+# 2) 本地探针（预期仍失败在 NDK clang，属已知边界，用来确认脚本不再报 Cargo.toml 缺失）
+bash scripts/check-android-target.sh
+#    期望：打印 DR03_PATH / NDK_AR / NDK_CLANG，且【不再】出现 could not find 'Cargo.toml'
 
-# 3) 桌面回归（你侧）
-python3 music-dl-sidecar-rs/tests/equivalence_static.py   # 39 项
-python3 tests/test_build_gate_static.py                    # 19 项
-python3 tests/test_rust_sidecar_static.py                  # 14 项
-python3 tests/test_m3_prefetch_static.py                   # A5 新口径
-
-# 4) 诊断包（S1 出包后）
-bash scripts/diag-bundle.sh <apk> <out.zip>
+# 3) 补 S0 出口第 3 项：push 到 GitHub remote（token 待你给），跑 android.yml 的 android-check job
+#    x86_64 runner 上装 NDK r28 并在 NDK clang 下跑 cargo check --target aarch64-linux-android
+#    回交 android-check.log 与 gate.json
 ```
 
-**S1 起**才做 `tauri android init`（仅一次）与 `tauri android build`；S0 不需要出包。
+**S0 不出 APK、不 `tauri android init`**；init 与首个 APK 是 S1 的事，且必须在 x86_64 runner / 有 SDK-NDK 的环境做。
+`RUSTFLAGS` 只在 **NDK ≤ r27** 用**环境变量**设，绝不写 `.cargo/config.toml`；r28+ 编译侧默认 16KB 对齐，打包侧 `zipalign -c -P 16` / `check_elf_alignment.sh` 仍是另一件独立的事（S4）。
 
 ---
 
-## 四、本轮验收清单（打勾项）
+## 四、本轮验收清单（S0 出口 4/4）
 
-| # | 验收 | 归属 | 我侧自检结果 |
-|---|---|---|---|
-| 1 | `gen-contracts.sh --check` 返回 `CONTRACTS_OK: 6` | 双方 | ✅ |
-| 2 | `gate.sh G0 G1 G4 G5` 无 fail | 双方 | ✅ 15 pass / 0 fail / 9 skipped+info |
-| 3 | 等价性 **39 PASS / 0 FAIL** | 双方 | ✅ |
-| 4 | 编译期门禁 19 项、Rust 装配 14 项全过 | 双方 | ✅ |
-| 5 | A5 新口径（rustls、禁 native-tls 声明、零新增 crate） | 双方 | ✅ 34 PASS / 0 FAIL |
-| 6 | `cargo check --target aarch64-linux-android` 在**你的 NDK clang** 下过 | **你** | ⏳ 需 `NDK_HOME` |
-| 7 | `FEIYU_FULL_GATE=1` 的 fmt/clippy 在编译侧过 | **你** | ⏳ 我侧缺 pkg-config/gtk；原码另有既有 fmt diff（`src-tauri/src/lib.rs:516`） |
-| 8 | `docs/version-pins.md` 的 `[U]` 回填完毕 | **你** | ⏳ 需 JDK/NDK/SDK/Gradle 实际钉值 |
-| 9 | `docs/layer-map.md` L0–L3 职责各一句 | **你** | ⏳ 不阻塞 S1 |
-| 10 | G5-6 真机 `diag-bundle.sh` 冒烟 | **你（开窗）** | ⏳ S1 出包后 |
+| # | 出口条件 | 归属 | v1 执行端结果 | v2 期望 |
+|---|---|---|---|---|
+| 1 | G0 全过（4 target + deny check） | 双方 | ✅ 16 pass / 0 fail / 8 skipped+info | 保持 |
+| 2 | G1 基线 39/0 + 14/14 + 19/19 + 生成物无漂移 | 双方 | ✅ 四套逐份取数全过、`CONTRACTS_OK: 6` | 保持 |
+| 3 | `cargo check --target aarch64-linux-android` 在 NDK clang 下过 | **你（CI runner）** | ❌ 未过 | **本轮补齐** |
+| 4 | `docs/version-pins.md` S0 相关项无 `[U]` | 双方 | ❌ 流程矛盾 | **本轮重界定后成立** |
 
-### 我侧自检的限制（如实）
-- `minimal` 工具链 + USTC 镜像能跑静态门禁与交叉编译解析；**无 NDK、无 pkg-config/gtk、无真机/KVM**，所以第 6/7/10 项在你侧。
-- 原源码树存在**既有** `cargo fmt --check` 差异（`src-tauri/src/lib.rs` 附近），与本包改动无关；完整 G1 会把这项暴露出来，请如实回贴而不要改业务代码掩盖。
-- G5-3（符号归档）本就是 S3 CI 起的检查，本轮记 `info` 不算漏项。
+**附带的脚本修复验收**：`check-android-target.sh` 不再出现 `could not find 'Cargo.toml'`；`cargo-ndk` 分支同样成立。
 
-### 下一轮唯一变量
-**S1：最小 Android 壳能装**（`tauri android init` 仅一次、`capabilities/android.json`、`bundle.android` minSdk 24 / targetSdk 36、log 插件 7 tag、`features.toml` 骨架、CI 缓存）。
-请按 v3 工单模板回交：`build_id` / `trace_id` / `diag_bundle` / `error_code` + `gate.json` 摘要 + 冷启动现象。
+### 如实保留的限制
+- 官方 Android SDK/NDK **无 linux-aarch64 构建**（你实测 404），本机手机永远出不了 APK；必须用 GitHub x86_64 runner。
+- 真机 adb 尚未就绪（Shizuku 未运行），**S1 装机前需你授权**，不阻塞 S0。
+- `cargo fmt --check` 有一批**原有**差异（`l0/config.rs:9`、`:63`、`l0/dto.rs:148`、`lib.rs:516`），与本包无关；按纪律不改业务代码掩盖。
+- `gate.sh` 里 `skipped` / `info` 不算 `pass`；G5-3 留 S3，四证工具在你侧。
+
+### 下一轮唯一变量（S0 4/4 全过后才启动）
+**S1：最小 Android 壳能装**（`tauri android init` 仅一次、`capabilities/android.json`、`bundle.android` minSdk 24 / targetSdk 36、log 插件 7 tag、`features.toml` 骨架、CI 缓存）。届时产出端出 `feiyu-android-S1-v1.zip` 与 S1 的出包 CI。
 
 ---
 
 ## 五、挂接坐标
-`S0 / Δ-01~14 / G0-G5 / DR-01,02,03 / INV-04,10 / C-01,02,05,06 / ADR-0001~0007 / R-01,R-10 / error_code=FEIYU_TOOLCHAIN_NDK_AR_MISSING`
+`S0/v2 / Δ-10,Δ-06 / G0,G1,G4,G5 / DR-01,DR-03 / INV-08 / R-01 / error_code=FEIYU_TOOLCHAIN_NDK_AR_MISSING`
