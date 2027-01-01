@@ -1,9 +1,8 @@
-# S0/v2 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
+# S0/v3 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
 # 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
 # 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
-# v2 说明：构建宿主必须是 x86_64 —— 官方 Android SDK/NDK 无 linux-aarch64 构建
-#（执行端实测 android-ndk-r28-linux-aarch64.zip / commandlinetools-linux-aarch64 均 404），
-# 故 android-check job 跑在 ubuntu-latest x86_64 runner，绕开手机的架构限制。
+# v3 说明：构建宿主 x86_64；去掉 setup-android@v3（硬编码已下线的 `tools` 包），
+# 直接用 runner 预装 sdkmanager；修安装步骤 SIGPIPE 141；rust-cache 指向子目录 workspace。
 name: android-gate
 
 on:
@@ -27,6 +26,8 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - uses: mozilla-actions/sccache-action@v0.0.6
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: music-dl-sidecar-rs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -65,37 +66,41 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - uses: mozilla-actions/sccache-action@v0.0.6
       - uses: Swatinem/rust-cache@v2
-      # 执行端补丁（S0/v2 exec-patch，2027-01-01）：原 `- uses: android-actions/setup-android@v3`
-      # 在 runner 的 cmdline-tools 16.0 下硬编码执行 `sdkmanager tools`，而上游仓库已无 `tools`
-      # 包（实测 Warning: Failed to find package 'tools' → exit 1，run 53004458667 第 6 步）。
-      # 改为直接用 runner 预装的 sdkmanager 接受许可证 + 安装；其余逻辑与原版一致。
+        with:
+          workspaces: music-dl-sidecar-rs
       - name: 'Pin SDK/NDK from upstream list (DR-01: 不手写补丁版本号)'
+        shell: bash
         run: |
           set -uo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          # runner 预装 cmdline-tools；不再用 setup-android@v3（其硬编码 `tools` 包已下线）
           SDKMANAGER="$(command -v sdkmanager || true)"
           if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -1)"
+            SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
           fi
-          if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
+          test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
           echo "SDKMANAGER=$SDKMANAGER"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
-          NDK_VER="$(printf '%s\n' "$LIST" | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
-          if [ -z "$NDK_VER" ]; then
-            NDK_VER="$(printf '%s\n' "$LIST" | grep -oE "ndk;${NDK_MAJOR}(\.[0-9]+)+" | sort -V | tail -1 | cut -d';' -f2)"
-          fi
-          if [ -z "$NDK_VER" ]; then
-            echo "NDK r${NDK_MAJOR} not found in upstream list"
-            printf '%s\n' "$LIST" | grep -i 'ndk;' | head -20
-            exit 1
-          fi
+          ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
+          echo "ANDROID_ROOT=$ANDROID_ROOT"
+
+          # 许可证：管道 + pipefail 下 yes 的 SIGPIPE 141 由 || true 吞掉（这条本就允许）
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+
+          # 从上游清单倒推当前 r28 的确切版本，禁手写臆测
+          NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
+          echo "PINNED_NDK=$NDK_VER"
+
+          # 关键修复：不用 `yes | sdkmanager`（pipefail 会把 yes 的 SIGPIPE 141 变成整步失败）。
+          # 进程替换 < <(yes) 不是管道，主命令退出码不受 yes 影响，且 pipefail 仍保留。
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes)
+
+          # 独立后置校验：不靠 || true 掩盖真失败，证据落盘
+          NDK_ROOT="$ANDROID_ROOT/ndk/$NDK_VER"
+          test -f "$NDK_ROOT/source.properties" || { echo "FATAL: NDK source.properties missing at $NDK_ROOT"; exit 1; }
+          grep -E 'Pkg\.Revision' "$NDK_ROOT/source.properties"
+          echo "NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_ROOT" >> "$GITHUB_ENV"
           echo "PINNED_NDK=$NDK_VER" >> "$GITHUB_ENV"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
-          echo "Installing platforms;${SDK_PLATFORM} build-tools;${SDK_BUILD_TOOLS} platform-tools ndk;${NDK_VER}"
-          yes | "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}"
-          test -f "$ANDROID_HOME/ndk/$NDK_VER/source.properties" && head -3 "$ANDROID_HOME/ndk/$NDK_VER/source.properties"
       - name: 'Android cross check (S0 exit num 3)'
         run: |
           bash scripts/check-android-target.sh > android-check.log 2>&1 || { cat android-check.log; exit 1; }
