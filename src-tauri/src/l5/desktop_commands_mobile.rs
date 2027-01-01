@@ -13,7 +13,7 @@ use crate::l5::outcome::CommandOutcome;
 
 const UNAVAILABLE: &str = "Android 端不提供桌面形态能力（info-insufficient）";
 
-fn denied(cmd: &str) -> CommandOutcome {
+fn denied(cmd: &'static str) -> CommandOutcome {
     CommandOutcome::failed(cmd, UNAVAILABLE.to_owned())
 }
 

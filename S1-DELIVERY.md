@@ -1,43 +1,37 @@
-# feiyu-android-S1-v4 交付说明（四件套 · 桌面专用代码 cfg 门控）
+# feiyu-android-S1-v5 交付说明（四件套 · 生命周期标注修订）
 
-> 轮次：**S1 / v4**（仍是 S1，唯一变量 = 桌面专用 API 的 `cfg(desktop)` 门控 + mobile 编译面收敛）。
-> 触发：工单 S1/v3（commit `a5418ab` / run `53071347352`）`log:default` 已消，APK 挂在 `cargo build --package songgrab` 的 17 个编译错。
-> 解包：在已铺好的**断言清理后桌面基线 + v1~v5 + S1/v1~v3 累积树**上覆盖 `cp -a feiyu-android-S1-v4/. <源码根>/`。
+> 轮次：**S1 / v5**（仍是 S1，唯一变量 = 修一处 `E0521` 生命周期标注）。
+> 触发：工单 S1/v4（commit `66aab2a` / run `53073253567`）——17 个错全消，`cargo build --package songgrab` 只剩 **1** 个错。
+> 解包：在已铺好的**断言清理后桌面基线 + v1~v5 + S1/v1~v4 累积树**上覆盖 `cp -a feiyu-android-S1-v5/. <源码根>/`。
 
-## 一、变更文件清单
+## 一、变更文件清单（相对 v4，共 2 个文件）
 
-| 文件 | 类型 | 改动 |
-|---|---|---|
-| `src-tauri/src/lib.rs` | 改（首次入补丁包） | menu/tray 导入 `#[cfg(desktop)]`；Builder 拆链使 global-shortcut plugin 仅在 desktop 注册；setup 里 `register_all` 与整段托盘 `#[cfg(desktop)] {}` 包裹 |
-| `src-tauri/src/l5/mod.rs` | 改（新入包） | `pub mod desktop_commands;` 拆 `#[cfg(desktop)]` 与 `#[cfg(mobile)] #[path="desktop_commands_mobile.rs"]` 两支 |
-| `src-tauri/src/l5/desktop_commands_mobile.rs` | 新 | 13 个同名同参数命令桩 + `MiniWindowState`，返回明确不可用；`global_shortcut_state` 仍返回 L6 声明清单 |
-| `src-tauri/src/l6_shortcuts.rs` | 改（新入包） | `use` / `register_all` / `registered_count` 加 `#[cfg(desktop)]`；`SHORTCUT_BINDINGS` / `SHORTCUT_ACTIONS` 与 tests 双平台保留 |
-| `src-tauri/src/l5/commands.rs` | 改（新入包） | 第 24 行未用 `StdCommandRunner` 换成 `InProcessRunner`（修既存缺陷、消 warning）；`choose_out_dir` 拆 mobile 明确不可用 / desktop 原阻塞选目录两支 |
-| `S1-DELIVERY.md` | 改 | 本文件 |
+| 文件 | 改动 |
+|---|---|
+| `src-tauri/src/l5/desktop_commands_mobile.rs` | 第 16 行 `fn denied(cmd: &str)` → `fn denied(cmd: &'static str)`（**仅此一行**） |
+| `S1-DELIVERY.md` | 本文件，更新为 v5 四件套 |
 
-**未动**：`.github/workflows/android.yml`（与 v3 **逐字节一致**）、`capabilities/android.json`、`features.toml`、`scripts/`、`contracts/` 与 6 份生成物、`Cargo.toml`/`Cargo.lock`、`src-tauri/src/l5/desktop_commands.rs`（桌面版原文件一行未改）、`tests/`、`version-pins.md`、其余 docs/ADR、`src/` 前端。权限位沿用 v3（0644 / `scripts/*.sh` 0755），新源码文件 0644。
+**未动**：`.github/workflows/android.yml`（与 v4 **逐字节一致**）、`lib.rs`、`l5/mod.rs`、`l5/commands.rs`、`l5/desktop_commands.rs`、`l6_shortcuts.rs`、`l5/outcome.rs`、`capabilities/android.json`、`features.toml`、`scripts/`、`contracts/` 与 6 份生成物、`Cargo.toml`/`Cargo.lock`、`tests/`、桌面业务源码、`src/` 前端、其余 docs/ADR。权限位沿用 v4。
 
 ## 二、改动说明 + 归因假设
 
-**唯一变量：把桌面专用 API 收敛到 `cfg(desktop)` 之内，让 Android 目标的编译面闭合。** 不写新业务逻辑、不改契约真相、不补 `INTERNET`（S2）、不提交 `gen/android`。
+**唯一变量：把 helper 的引用生命周期对齐 `CommandOutcome` 的契约。** 不写业务逻辑、不改契约真相、不补 `INTERNET`（S2）、不提交 `gen/android`。
 
-- **采纳执行端归因（确定，无需埋点）**：全仓 `cfg(desktop)`/`cfg(mobile)` 计数 0；Tauri 2 在 Android 下不提供 `tauri::menu`/`tauri::tray`、`tauri_plugin_global_shortcut::{Builder,GlobalShortcutExt,ShortcutState}`、`WebviewWindow` 的 `set_always_on_top`/`set_decorations`/`start_dragging`、`WebviewWindowBuilder::decorations`、`FileDialogBuilder::blocking_pick_folder`。17 个错全落在这些 API 上。
-- **选桩模块而非"两个 generate_handler!"**：工单给了两种建议。选桩模块的理由是**命令列表保持一份**（INV-04 / Δ-06 单一事实源精神），`lib.rs` 的 `use l5::desktop_commands::*;` 与 `generate_handler![...]` 一个字不用改；前端 `invoke` 也不会因命令不存在而白屏，只是拿到明确 `info-insufficient`。`#[cfg(mobile)] #[path=...]` 是 Rust 标准的同名模块双实现写法。
-- **INV-06 落地**：`desktop_commands.rs` 原文件**不删不改**，只在 `l5/mod.rs` 按目标切换实现；`l6_shortcuts.rs` 保留常量与测试，只门控依赖桌面 API 的部分。S8 的 `desktop_capability_cut` 内容被 S1 提前要求，此处一并兑现，`features.toml` 不翻开关（避免多文件变量）。
-- **既存缺陷顺手修（工单 §6-6）**：`l5/commands.rs:674/676` 用 `InProcessRunner` 却无导入、24 行留着未用 `StdCommandRunner` —— 这条在桌面目标同样编不过，说明 39/14/19 全是静态 Python 断言、未跑过真实 `cargo build`。一行替换同时修两处，属编译面收敛的必要部分，不算额外业务变量。
-- **工单 §6-7 建议本轮不做**：CI `gate` 加宿主 `cargo check -p songgrab` 需要 `libwebkit2gtk-4.1-dev` 等系统包，会引入新的失败面。按 INV-08 留 **S2 单列一轮**（装系统依赖 + 宿主 check），本轮 `android-shell` 的 `cargo build` 已能覆盖 Android 编译面。
-- **归因假设**：17 个错的 API 全部被门控或换成桩后，`cargo build --package songgrab` 应过；下一站是 Gradle / Kotlin 阶段，若失败以 `android-shell.log` 为准。
+- **采纳工单方案 A（一行）**：`src-tauri/src/l5/outcome.rs:23` 的 `CommandOutcome.command: &'static str`、`:46` 的 `pub fn failed(command: &'static str, ...)` 要求传入 `'static`；v4 新增的桩 helper 写成 `fn denied(cmd: &str)`，借用只活在函数体内，传给 `failed` 时要求 `'1: 'static` → `E0521 borrowed data escapes outside of function`。13 个调用点传的都是字符串字面量（本身 `'static`），**只差 helper 签名这一个标注**，把签名改成 `&'static str` 即可，不动 `outcome.rs`。
+- **否决方案 B**：`Box::leak` 会泄漏且丑，且无必要；`outcome.rs` 的 `'static` 契约是既定设计（`ok`/`insufficient`/`failed` 三处一致），改它属于扩散变量，违反 INV-08。
+- **工单已确认的战果固化**：`E0432` / `E0599` / `E0425` / `E0433` / `Permission log:default` 全部 0 次；13 个移动桩命令与 `desktop_commands.rs` 同名同参数名；`android-check` 保持 `DR03_PATH=NDK>=r28` + `ANDROID_CHECK_EXIT=0`；四套静态门禁全绿、`CONTRACTS_OK: 6`、gate.json 与 CI 逐字节一致。v4 的 cfg 门控与桩模块路线有效，不再重辩。
+- **归因假设**：这一行改完 `songgrab` lib 应编过，进入 **Gradle / Kotlin 打包阶段**。工单已提示 `songgrab` 与 `music-dl-sidecar-rs` 并行编译属正常现象；若下一站失败，一切以新的 `android-shell.log` 为准，不提前猜。
 
 ## 三、你要执行的命令
 
 ```bash
-cp -a feiyu-android-S1-v4/. <源码根>/
+cp -a feiyu-android-S1-v5/. <源码根>/
 bash scripts/gen-contracts.sh --check          # CONTRACTS_OK: 6
 bash scripts/gate.sh G0 G1 G4 G5 > gate.json
 python3 music-dl-sidecar-rs/tests/equivalence_static.py   # 39 PASS / 0 FAIL
 python3 tests/test_build_gate_static.py ; python3 tests/test_rust_sidecar_static.py
 python3 tests/test_m3_prefetch_static.py
-git add -A && git commit -m 'S1/v4: cfg(desktop)-gate desktop-only APIs, mobile command stubs, fix InProcessRunner import' && git push
+git add -A && git commit -m 'S1/v5: fix E0521 in mobile command stub (denied takes &static str)' && git push
 ```
 
 CI 三 job：`gate`、`android-check`（保持全绿）、`android-shell`（本轮补齐）。
@@ -47,14 +41,14 @@ CI 三 job：`gate`、`android-check`（保持全绿）、`android-shell`（本�
 
 | # | 条件 | 判据 |
 |---|---|---|
-| 1 | `cargo build --package songgrab` 过 | `android-shell.log` 里 17 个 error 与 `could not compile songgrab (lib)` 均 0 次 |
+| 1 | `E0521` 消 | `android-shell.log` 里 `E0521` / `borrowed data escapes` 均 0 次，`could not compile songgrab (lib)` 0 次 |
 | 2 | `android-shell` ✅ | 三 job 全绿 |
 | 3 | 出包 | `APK_PATH` 非空、`APK_SIZE>0`，artifact 含 `.apk` |
 | 4 | 四证 INV-09 | step 11 不再 skipped；`apksigner verify` 无 error、`aapt2 dump permissions`、`zipalign -c -P 16` 通过 |
 | 5 | 门禁常驻 | 39/0 + 14/14 + 19/19 + 34/0、`CONTRACTS_OK: 6`、0 fail；`android-check.log` 保持 `NDK>=r28` |
-| 6 | 桌面不回归 | `desktop_commands.rs` 未改；`lib.rs` 桌面分支装配链与原版等价；`Cargo.toml` 未动 |
+| 6 | 单变量 | 除上述 2 文件外无内容变更；`android.yml` 与 v4 逐字节一致 |
 
-**开窗验收（工单-S1-v1 §8，待 APK）**：`adb install -r` 能装；冷启动不白屏；旋转/字体缩放/深色模式重建不崩；16KB 页设备不 SIGSEGV；返回键层级正常、无闪退。另请**顺带点一次设置里的"选择保存目录"**：应返回明确不可用提示、不闪退（验证桩模块生效）。证据贴 logcat + 界面状态文字。
+**开窗验收（工单-S1-v1 §8 + v4 §7 新增项，待 APK）**：`adb install -r` 能装；冷启动不白屏；旋转/字体缩放/深色模式重建不崩；16KB 页设备不 SIGSEGV；返回键层级正常、无闪退；**「选择保存目录」入口点一次 → 应返回明确不可用提示（`Android 端暂不支持目录选择（info-insufficient）`）、不闪退**。证据贴 logcat + 界面状态文字。
 
 ### 如实保留
 - debug APK；release 签名 / AAB / SBOM / Release 在 S4。
@@ -63,9 +57,10 @@ CI 三 job：`gate`、`android-check`（保持全绿）、`android-shell`（本�
 - 官方 SDK/NDK 无稳定 linux-aarch64 构建；构建宿主 x86_64 runner。
 - `cargo fmt --check` 既有差异（`l0/config.rs:9`、`:63`、`l0/dto.rs:148`、`lib.rs:516`）与本包无关。
 - G0 `deny_check` 仍 skipped，装 `cargo-deny` 后补跑，不阻塞。
+- CI gate 加宿主 `cargo check`（工单 S1/v3 §6-7）留 S2 单列，本轮不引入系统依赖。
 
 ## 五、下一轮唯一变量
-**S2：端点配置/连通**（HTTPS 优先 + 域名白名单 + `INTERNET` 权限 + 失败如实 `generic/3`；L2/l4 落点、G2）+ 宿主 `cargo check` 系统依赖单列。S1/v4 出包并开窗验收通过后启动。
+**S2：端点配置/连通**（HTTPS 优先 + 域名白名单 + `INTERNET` 权限 + 失败如实 `generic/3`；L2/l4 落点、G2）+ 宿主 `cargo check` 系统依赖单列。S1/v5 出包并开窗验收通过后启动。
 
 ## 六、坐标
-`S1/v4 / Δ-06,Δ-10,Δ-14 / G0,G1,G4,G5 / DR-01,DR-02,DR-03 / INV-04,INV-06,INV-07,INV-08,INV-09,INV-10 / C-01,C-06,C-07 / run 53071347352`
+`S1/v5 / Δ-06,Δ-10,Δ-14 / G0,G1,G4,G5 / DR-01,DR-02,DR-03 / INV-04,INV-06,INV-07,INV-08,INV-09,INV-10 / C-01,C-06,C-07 / run 53073253567`
