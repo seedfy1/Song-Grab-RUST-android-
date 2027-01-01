@@ -1,0 +1,157 @@
+name: go-apk
+
+# S2-GO/v3：ELF 进包 + 出 debug APK + 四证 / 16KB 打包侧验证。
+# 不动 android.yml（Rust 内嵌版那棵树的 CI），避免跨树多变量。
+# §7-1 修复：干净 runner 装 jsdom@26 + pillow，否则 G1 的 test_desktop_behavior.py 会 30 项失败。
+on:
+  workflow_dispatch:
+    inputs:
+      go_elf_artifact:
+        description: 'S2-GO/v2 的 go-android-elf artifact 名（含 libmusic-dl-sidecar.so）'
+        required: false
+        default: 'go-android-elf'
+  push:
+    branches: [main]
+
+jobs:
+  go-apk:
+    runs-on: ubuntu-latest              # x86_64，官方 SDK/NDK / aapt2 / apksigner 原生
+    env:
+      JAVA_VERSION: '17'
+      SDK_PLATFORM: 'android-36'
+      SDK_BUILD_TOOLS: '36.0.0'
+      NDK_MAJOR: '28'
+      MIN_SDK: '24'
+      TARGET_SDK: '36'
+      GO_VERSION: '1.25.1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.1'
+          cache: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # 执行端 S2-GO/v3 修正：Android 树 gate.sh G0 要 4 个 target 全装（同 android.yml）
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # §7-1：干净 runner 必装；本机 node_modules 有 jsdom 不代表 CI 有。
+      - name: 'Static suite deps (jsdom@26 + pillow)'
+        run: |
+          npm i jsdom@26 --no-save --no-audit --no-fund
+          pip install --break-system-packages pillow
+          node -e "require('jsdom'); console.log('JSDOM26_OK')"
+          python3 -c "import PIL; print('PILLOW_OK', PIL.__version__)"
+
+      - name: 'Gate G7 (v3 form) + Android tree gate G0/G1/G4/G5'
+        run: |
+          bash scripts/gate-go-v3.sh > gate-g7.json || { cat gate-g7.json; exit 1; }
+          # 执行端 S2-GO/v3 修正：Android 树 scripts/gate.sh 无 G6（G6 是 Go 独立根的层名，
+          # 在此树会被 `*) unknown fail` 判失败）；G6 形态门禁由 gate-go-v3.sh(G7) 承担。
+          bash scripts/gate.sh G0 G1 G4 G5 > gate.json || { cat gate.json; exit 1; }
+          echo "GATES_OK"
+
+      - name: 'Pin SDK/NDK from upstream list (DR-01)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          [ -n "$SDKMANAGER" ] || SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
+          ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
+          [ "$ANDROID_ROOT" != "$SDKMANAGER" ] || ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+          test -d "$ANDROID_ROOT/cmdline-tools" || exit 1
+          export ANDROID_HOME="$ANDROID_ROOT" ANDROID_SDK_ROOT="$ANDROID_ROOT"
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          [ -n "$NDK_VER" ] || exit 1
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
+          test -f "$ANDROID_ROOT/ndk/$NDK_VER/source.properties" || exit 1
+          {
+            echo "NDK_HOME=$ANDROID_ROOT/ndk/$NDK_VER"
+            echo "ANDROID_HOME=$ANDROID_ROOT"
+            echo "ANDROID_SDK_ROOT=$ANDROID_ROOT"
+            echo "PINNED_NDK=$NDK_VER"
+          } >> "$GITHUB_ENV"
+
+      - name: 'Frontend deps + tauri android init (once)'
+        run: |
+          npm install --no-audit --no-fund
+          if [ ! -d src-tauri/gen/android ]; then npx tauri android init; fi
+          test -d src-tauri/gen/android || exit 1
+          find src-tauri/gen/android -maxdepth 2 -name build.gradle.kts -print | tee gen-layout-hint.log
+
+      - name: 'Patch minSdk / targetSdk'
+        run: bash scripts/patch-android-gradle.sh
+
+      - name: 'Pack Go ELF into jniLibs (v3 sole variable)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          # 来源优先级：上传的 artifact → 本仓 third_party → Go 独立根的相对路径
+          ELF="${FEIYU_GO_ELF:-}"
+          if [ -z "$ELF" ]; then
+            ELF="$(find "$PWD" -name 'libmusic-dl-sidecar.so' -type f | head -1 || true)"
+          fi
+          if [ -z "$ELF" ]; then
+            ELF="$PWD/../go-base/build/go-android/lib/arm64-v8a/libmusic-dl-sidecar.so"
+          fi
+          echo "RESOLVED_ELF=$ELF"
+          FEIYU_GO_ELF="$ELF" bash scripts/pack-go-elf.sh
+          cat go-elf-pack.log
+
+      - name: 'Build debug APK (aarch64 only)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          npx tauri android build --apk --debug --target aarch64 2>&1 | tee go-apk.log
+          APK="$(find src-tauri/gen/android -name '*.apk' -type f | head -1)"
+          test -n "$APK" || { echo "FATAL: no APK produced"; exit 1; }
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "APK_SIZE=$(stat -c %s "$APK")" >> "$GITHUB_ENV"
+
+      - name: 'Four certificates + 16KB packaging side'
+        shell: bash
+        run: |
+          set -uo pipefail
+          APK="$APK_PATH"; BT="$ANDROID_HOME/build-tools/${SDK_BUILD_TOOLS}"
+          echo "--- apksigner verify ---"        | tee -a go-apk.log
+          "$BT/apksigner" verify --print-certs "$APK" | tee -a go-apk.log
+          echo "--- aapt2 dump permissions ---" | tee -a go-apk.log
+          "$BT/aapt2" dump permissions "$APK" | tee -a go-apk.log
+          echo "--- zipalign -c -P 16 ---"      | tee -a go-apk.log
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | tee -a go-apk.log
+          echo "--- check_elf_alignment.sh ---" | tee -a go-apk.log
+          if [ -f scripts/check_elf_alignment.sh ]; then bash scripts/check_elf_alignment.sh "$APK" | tee -a go-apk.log
+          else echo "CHECK_ELF_ALIGNMENT_MISSING" | tee -a go-apk.log; fi
+          echo "--- unzip -l lib/arm64-v8a ---" | tee -a go-apk.log
+          unzip -l "$APK" | grep 'lib/arm64-v8a' | tee -a go-apk.log
+
+      - name: Upload v3 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-apk
+          if-no-files-found: warn
+          path: |
+            gate.json
+            gate-g7.json
+            go-elf-pack.log
+            go-apk.log
+            gen-layout-hint.log
+            **/*.apk
