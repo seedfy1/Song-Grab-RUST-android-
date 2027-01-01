@@ -1,11 +1,10 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "android-main",
-  "description": "S1 最小壳：仅放开 WebView 主窗口与日志插件所需权限，播放层命令后续按 C-01 双白名单追加",
+  "description": "S1 最小壳：仅放开 WebView 主窗口所需的 core:default；播放层命令后续按 C-01 双白名单追加。日志权限留到 S3/S7 一并引入 tauri-plugin-log 依赖与初始化后再加",
   "windows": ["main"],
   "platforms": ["android"],
   "permissions": [
-    "core:default",
-    "log:default"
+    "core:default"
   ]
 }
