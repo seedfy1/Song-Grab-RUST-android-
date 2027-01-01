@@ -1,7 +1,9 @@
 # FEIYU_GO_WX_EXEC_BLOCKED
 
-> v3 runbook（11 段 + Detect 类）。本树无 `contracts/feiyu.toml`，
-> 错误码字典条目由后续 Android 收口包统一登记；此处先保证失败可查表定位。
+> v3.1/v4 口径修正：Android 侧树**确有** `contracts/feiyu.toml` 与 `docs/error-codes.md`
+> （S1/v5 起就在树内）；v3 初稿写「本树无 contracts/feiyu.toml」是错的，已更正。
+> 新增错误码按字典 §3 流程：改 `contracts/feiyu.toml` → `gen-contracts.sh` → runbook → G5-5。
+> 本 runbook 管 W^X 形态；v4 接线路径的码见 `FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED.md`。
 
 1. **Metadata**：severity=error / 层=L1 / S2-GO/v3 / INV-08,INV-10 / ADR-0009 / G7-2,G7-8
 2. **Summary**：Go 后端要作为独立子进程被 `StdCommandRunner` 执行。
@@ -37,7 +39,7 @@
    酷狗 `mobilecdn.kugou.com` IPv6 无响应 → 转开窗验收观察项（version-pins §5）。
 10. **Related**：`docs/decisions/ADR-0009.md`、`scripts/pack-go-elf.sh`（v3.1 已收敛）、
     `scripts/check_elf_alignment.sh`、
-    `scripts/gate-go-v3.sh` 的 G7-2 / G7-8、`docs/version-pins-go-v3.md`、
+    `scripts/gate-go-v3.sh` 的 G7-2 / G7-8、`docs/version-pins-go-v3.md`、`docs/version-pins-go-v4.md`、
     `FEIYU_GO_PE_HOST_MISMATCH.md`（v1 的 PE 阻断，形态不同不要混用）。
 11. **Changelog**：S2-GO/v3 登记；S2-GO/v3.1 更新 §6/§10（AGP 官方等价写法 +
     check_elf_alignment.sh 落盘）；状态 ⚠️ 待真机 exec 证据，拿到后更新。

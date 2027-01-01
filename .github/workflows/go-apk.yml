@@ -59,7 +59,7 @@ jobs:
           node -e "require('jsdom'); console.log('JSDOM26_OK')"
           python3 -c "import PIL; print('PILLOW_OK', PIL.__version__)"
 
-      - name: 'Gate G7 (v3 form) + Go baseline G0/G1/G4/G5/G6'
+      - name: 'Gate G7 (v3.1 form) + Android tree G0/G1/G4/G5'
         run: |
           bash scripts/gate-go-v3.sh > gate-g7.json || { cat gate-g7.json; exit 1; }
           bash scripts/gate.sh G0 G1 G4 G5 > gate.json || { cat gate.json; exit 1; }
@@ -158,4 +158,5 @@ jobs:
             go-elf-pack.log
             go-apk.log
             gen-layout-hint.log
+            v4-evidence/
             **/*.apk
