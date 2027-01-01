@@ -113,6 +113,9 @@ jobs:
           fi
           echo "RESOLVED_ELF=$ELF"
           FEIYU_GO_ELF="$ELF" bash scripts/pack-go-elf.sh
+          # 执行端 S2-GO/v3：AGP 拒绝 manifest 里显式 extractNativeLibs="true"（见 run 53109265021 报错），
+          # 改用官方要求的 android.packaging.jniLibs.useLegacyPackaging=true，语义等同（.so 解到 nativeLibraryDir）。
+          bash scripts/exec-legacy-packaging.sh
           cat go-elf-pack.log
 
       - name: 'Build debug APK (aarch64 only)'
@@ -139,6 +142,10 @@ jobs:
           echo "--- check_elf_alignment.sh ---" | tee -a go-apk.log
           if [ -f scripts/check_elf_alignment.sh ]; then bash scripts/check_elf_alignment.sh "$APK" | tee -a go-apk.log
           else echo "CHECK_ELF_ALIGNMENT_MISSING" | tee -a go-apk.log; fi
+          echo "--- merged manifest extractNativeLibs ---" | tee -a go-apk.log
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -i extractNativeLibs | tee -a go-apk.log || echo "EXTRACT_NATIVE_LIBS_ATTR_ABSENT" | tee -a go-apk.log
+          echo "--- APK zip entry for libmusic-dl-sidecar.so (Defl = legacy packaging) ---" | tee -a go-apk.log
+          unzip -v "$APK" | grep 'libmusic-dl-sidecar.so' | tee -a go-apk.log
           echo "--- unzip -l lib/arm64-v8a ---" | tee -a go-apk.log
           unzip -l "$APK" | grep 'lib/arm64-v8a' | tee -a go-apk.log
 
