@@ -1,0 +1,35 @@
+name: go-android
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  go-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # go.mod 声明 go 1.25.1；基线 buildinfo 为 go1.27.5，取 >=1.25.1 即可。
+          go-version: '1.25.1'
+          cache: false
+
+      - name: Gate (Go 基线口径 + G6 源码形态)
+        run: |
+          bash scripts/gate.sh G0 G1 G4 G5 G6 > gate.json || { cat gate.json; exit 1; }
+          echo "GATE_SUMMARY_OK"
+
+      - name: Build android/arm64 ELF (CGO_ENABLED=0, GOPROXY=off)
+        run: bash scripts/build-go-android.sh
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-android-elf
+          path: |
+            gate.json
+            build/go-android/
+          if-no-files-found: warn

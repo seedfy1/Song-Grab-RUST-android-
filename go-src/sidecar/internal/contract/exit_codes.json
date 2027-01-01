@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "sidecar 退出码与语义的机器可读单一事实源。Go 侧 contract.go、Rust 侧 l0/error.rs SIDECAR_SEMANTICS、docs/CONTRACT.md 第 3 节与 l4/fallback.rs 分支均须与本表一致；由 tests/test_exit_code_contract.py 在 CI 重放校验（散文文档不作为依据）。",
+  "codes": [
+    {"exit": 0, "code": "ok", "go_const": "ExitOK", "meaning": "成功", "fallback": "—"},
+    {"exit": 2, "code": "usage", "go_const": "ExitUsage", "meaning": "参数/用法错误", "fallback": "RegisterInsufficient"},
+    {"exit": 3, "code": "generic", "go_const": "ExitGeneric", "meaning": "通用业务或网络错误", "fallback": "UseCandidateLink"},
+    {"exit": 4, "code": "quality_unavailable", "go_const": "ExitQuality", "meaning": "音质不可用/不支持", "fallback": "Propagate"},
+    {"exit": 5, "code": "restricted", "go_const": "ExitRestricted", "meaning": "需要登录、VIP 或版权限制", "fallback": "Propagate"},
+    {"exit": 6, "code": "unsupported", "go_const": "ExitUnsupported", "meaning": "该音源未实现此能力", "fallback": "Propagate"}
+  ]
+}

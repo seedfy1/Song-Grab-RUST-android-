@@ -1,0 +1,79 @@
+name: go-cgo-rebuild
+
+# S2-GO/v5 唯一变量：CGO_ENABLED=1 + NDK r28c clang 重编 Go ELF，修 Android DNS。
+# 归属 **Go 独立根**（/root/w/go-base），不是 Android 侧树：
+# 需 cp -a patches/go-base/. <Go 独立根>/ 后 push 才生效（避免 checkout Android 树却找 go-src）。
+# 与 go-apk.yml 并列、不修改它；产出的 ELF 由执行端推到真机验 7 源 ok:true，
+# 进包/切 runner 是 v6 的事，本 workflow 不碰 APK。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  go-cgo:
+    runs-on: ubuntu-latest              # x86_64，NDK prebuilt 为 linux-x86_64
+    env:
+      GO_VERSION: '1.25.1'
+      NDK_MAJOR: '28'
+      SDK_PLATFORM: 'android-36'
+      SDK_BUILD_TOOLS: '36.0.0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.1'
+          cache: false
+
+      - name: 'Pin NDK from upstream list (DR-01)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          [ -n "$SDKMANAGER" ] || SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
+          ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
+          [ "$ANDROID_ROOT" != "$SDKMANAGER" ] || ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+          export ANDROID_HOME="$ANDROID_ROOT" ANDROID_SDK_ROOT="$ANDROID_ROOT"
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          [ -n "$NDK_VER" ] || exit 1
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
+          test -f "$ANDROID_ROOT/ndk/$NDK_VER/source.properties" || exit 1
+          {
+            echo "NDK_HOME=$ANDROID_ROOT/ndk/$NDK_VER"
+            echo "ANDROID_HOME=$ANDROID_ROOT"
+            echo "PINNED_NDK=$NDK_VER"
+          } >> "$GITHUB_ENV"
+
+      - name: 'Script syntax check (gates run on Android-side tree)'
+        run: |
+          bash -n scripts/build-go-android-cgo.sh
+          echo "NOTE=gate-g9.json / gate.json 由 Android 侧树分别跑，见 S2-GO-V5-DELIVERY.md §三"
+
+      - name: 'Build cgo ELF (DNS fix)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          bash scripts/build-go-android-cgo.sh 2>&1 | tee go-cgo-build.log
+          test -f build/go-android-cgo/lib/arm64-v8a/libmusic-dl-sidecar.so
+
+      - name: 'ELF facts (no DNS claim)'
+        run: |
+          ELF=build/go-android-cgo/lib/arm64-v8a/libmusic-dl-sidecar.so
+          echo "--- readelf -d ---";   readelf -d "$ELF" | grep -E 'NEEDED|RPATH' || echo NEEDED=0
+          echo "--- go version -m ---"; go version -m "$ELF" | grep -E 'CGO_ENABLED|GOOS|GOARCH'
+          echo "NOTE_DNS_REALITY=真机验，CI 不宣称 7 源可用"
+
+      - name: Upload cgo ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-android-cgo-elf
+          if-no-files-found: warn
+          path: |
+            build/go-android-cgo/lib/arm64-v8a/libmusic-dl-sidecar.so
+            go-cgo-build.log
+            gate-g9.json
+            gate.json

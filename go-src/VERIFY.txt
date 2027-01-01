@@ -1,0 +1,12 @@
+Go 源码回交 · 完整性校验（S2-GO/v1 收口后）
+
+[1] sidecar 21 文件：逐文件 sha256 与 go_baseline.json 的 digests 全部一致（21/21，0 mismatch）；
+    拼接摘要 concat_sha256 = 6c581c31618c98b4af54c68e6d8bbcc04c2cb357a8d4c3a79a96835aa66f4504
+[2] music-lib 完整源码（220 文件）：取自 goproxy.cn 模块 zip
+    v1.1.3-0.20261223113343-cd52402dbd15，与 codeload.github.com 同 commit 源码逐文件一致；
+    模块 zip 的 dirhash h1 = KLnAK7mRAq+qNNTFu/zYrSVZIZvY6wM1rQ/cTRXnqgw=
+    == base sidecar go.sum 中的 music-lib 条目（一致）
+[3] golang.org/x/text v0.39.0（zip，488 文件）：dirhash h1 = UbZz4pLOvn600D6Oh6GGEI6VAmndrEBLv8/6BEXzyus=
+    == base sidecar go.sum 中的条目（一致）
+[4] /tmp/goml 子集（qq/lyrics/utils/model/provider）与完整 music-lib 逐文件 cmp 一致（抽 6 个文件全部一致）
+[5] music-lib 全量 212 个 .go；sidecar 21 文件（含 go.mod/go.sum/docs/tests）
