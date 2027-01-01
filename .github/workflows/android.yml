@@ -1,8 +1,9 @@
-# S0/v4 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
+# S0/v5 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
 # 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
 # 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
-# v4 说明：修 v3 的 ANDROID_ROOT 路径推导（少剥一层 dirname），并在调 sdkmanager
-# 前 export ANDROID_HOME 消除根推导歧义；两处 yes 的 stderr 重定向消掉 Broken pipe 字面量。
+# v5 说明：android-check job 去掉 sccache 的 GHA 缓存后端（sccache 0.23.0 的
+# ghac 走 legacy artifactcache v1 REST 返回 400，attempt 1/2 确定性失败，
+# cargo 一步都没跑）。仅改该 job；gate job 不动（不调 rustc，已成功）。
 name: android-gate
 
 on:
@@ -49,8 +50,6 @@ jobs:
     env:
       CARGO_INCREMENTAL: 1
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cargo-target
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
       JAVA_VERSION: '17'
       SDK_PLATFORM: 'android-36'
       SDK_BUILD_TOOLS: '36.0.0'
@@ -64,7 +63,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-      - uses: mozilla-actions/sccache-action@v0.0.6
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: music-dl-sidecar-rs
@@ -79,29 +77,23 @@ jobs:
           test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
           echo "SDKMANAGER=$SDKMANAGER"
 
-          # v4 修复：v3 用 3 层 dirname 少剥一层，得到 .../sdk/cmdline-tools。
-          # 优先精确削掉 /cmdline-tools/.*；不匹配时回退 4 层 dirname。
           ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
           if [ "$ANDROID_ROOT" = "$SDKMANAGER" ]; then
             ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
           fi
           echo "ANDROID_ROOT=$ANDROID_ROOT"
           test -d "$ANDROID_ROOT/cmdline-tools" || { echo "FATAL: ANDROID_ROOT looks wrong: $ANDROID_ROOT"; exit 1; }
-          # 在调 sdkmanager 前显式导出，消除「按自身位置推根」的歧义
           export ANDROID_HOME="$ANDROID_ROOT"
           export ANDROID_SDK_ROOT="$ANDROID_ROOT"
 
-          # 许可证：yes 的 stderr 重定向，Broken pipe 字面量不再进日志
           yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
           NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
           if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
           echo "PINNED_NDK=$NDK_VER"
 
-          # 进程替换 < <(yes) 不是管道：pipefail 保留，yes 的 SIGPIPE 不传染退出码
           "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
 
-          # 独立后置校验：路径与 ANDROID_ROOT 同一推导，不靠 || true 掩盖真失败
           NDK_ROOT="$ANDROID_ROOT/ndk/$NDK_VER"
           test -f "$NDK_ROOT/source.properties" || { echo "FATAL: NDK source.properties missing at $NDK_ROOT"; exit 1; }
           grep -E 'Pkg\.Revision' "$NDK_ROOT/source.properties"
@@ -110,7 +102,15 @@ jobs:
           echo "PINNED_NDK=$NDK_VER" >> "$GITHUB_ENV"
       - name: 'Android cross check (S0 exit num 3)'
         run: |
-          bash scripts/check-android-target.sh > android-check.log 2>&1 || { cat android-check.log; exit 1; }
+          {
+            echo "DIAG_NDK_HOME=${NDK_HOME:-<unset>}"
+            if [ -f "${NDK_HOME:-}/source.properties" ]; then
+              echo "DIAG_PKGREV_RAW=$(grep -m1 'Pkg.Revision' "${NDK_HOME}/source.properties")"
+            else
+              echo "DIAG_SOURCE_PROPERTIES_MISSING=1"
+            fi
+          } > android-check.log 2>&1
+          bash scripts/check-android-target.sh >> android-check.log 2>&1 || { cat android-check.log; exit 1; }
           cat android-check.log
       - name: Upload check evidence
         if: always()
