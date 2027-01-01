@@ -1,8 +1,8 @@
-# S0/v3 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
+# S0/v4 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
 # 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
 # 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
-# v3 说明：构建宿主 x86_64；去掉 setup-android@v3（硬编码已下线的 `tools` 包），
-# 直接用 runner 预装 sdkmanager；修安装步骤 SIGPIPE 141；rust-cache 指向子目录 workspace。
+# v4 说明：修 v3 的 ANDROID_ROOT 路径推导（少剥一层 dirname），并在调 sdkmanager
+# 前 export ANDROID_HOME 消除根推导歧义；两处 yes 的 stderr 重定向消掉 Broken pipe 字面量。
 name: android-gate
 
 on:
@@ -72,29 +72,36 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          # runner 预装 cmdline-tools；不再用 setup-android@v3（其硬编码 `tools` 包已下线）
           SDKMANAGER="$(command -v sdkmanager || true)"
           if [ -z "$SDKMANAGER" ]; then
             SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
           fi
           test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
           echo "SDKMANAGER=$SDKMANAGER"
-          ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
+
+          # v4 修复：v3 用 3 层 dirname 少剥一层，得到 .../sdk/cmdline-tools。
+          # 优先精确削掉 /cmdline-tools/.*；不匹配时回退 4 层 dirname。
+          ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
+          if [ "$ANDROID_ROOT" = "$SDKMANAGER" ]; then
+            ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+          fi
           echo "ANDROID_ROOT=$ANDROID_ROOT"
+          test -d "$ANDROID_ROOT/cmdline-tools" || { echo "FATAL: ANDROID_ROOT looks wrong: $ANDROID_ROOT"; exit 1; }
+          # 在调 sdkmanager 前显式导出，消除「按自身位置推根」的歧义
+          export ANDROID_HOME="$ANDROID_ROOT"
+          export ANDROID_SDK_ROOT="$ANDROID_ROOT"
 
-          # 许可证：管道 + pipefail 下 yes 的 SIGPIPE 141 由 || true 吞掉（这条本就允许）
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          # 许可证：yes 的 stderr 重定向，Broken pipe 字面量不再进日志
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
-          # 从上游清单倒推当前 r28 的确切版本，禁手写臆测
           NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
           if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
           echo "PINNED_NDK=$NDK_VER"
 
-          # 关键修复：不用 `yes | sdkmanager`（pipefail 会把 yes 的 SIGPIPE 141 变成整步失败）。
-          # 进程替换 < <(yes) 不是管道，主命令退出码不受 yes 影响，且 pipefail 仍保留。
-          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes)
+          # 进程替换 < <(yes) 不是管道：pipefail 保留，yes 的 SIGPIPE 不传染退出码
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
 
-          # 独立后置校验：不靠 || true 掩盖真失败，证据落盘
+          # 独立后置校验：路径与 ANDROID_ROOT 同一推导，不靠 || true 掩盖真失败
           NDK_ROOT="$ANDROID_ROOT/ndk/$NDK_VER"
           test -f "$NDK_ROOT/source.properties" || { echo "FATAL: NDK source.properties missing at $NDK_ROOT"; exit 1; }
           grep -E 'Pkg\.Revision' "$NDK_ROOT/source.properties"
