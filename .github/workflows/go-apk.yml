@@ -1,5 +1,7 @@
 name: go-apk
 
+# S2-GO/v3.1：收编 v3 回执 §8/§9（4 targets / 无 G6 / useLegacyPackaging /
+# check_elf_alignment.sh 落盘 / merged manifest + zip entry 取证）。
 # S2-GO/v3：ELF 进包 + 出 debug APK + 四证 / 16KB 打包侧验证。
 # 不动 android.yml（Rust 内嵌版那棵树的 CI），避免跨树多变量。
 # §7-1 修复：干净 runner 装 jsdom@26 + pillow，否则 G1 的 test_desktop_behavior.py 会 30 项失败。
@@ -39,7 +41,6 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          # 执行端 S2-GO/v3 修正：Android 树 gate.sh G0 要 4 个 target 全装（同 android.yml）
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
       - uses: actions/setup-node@v4
@@ -58,11 +59,9 @@ jobs:
           node -e "require('jsdom'); console.log('JSDOM26_OK')"
           python3 -c "import PIL; print('PILLOW_OK', PIL.__version__)"
 
-      - name: 'Gate G7 (v3 form) + Android tree gate G0/G1/G4/G5'
+      - name: 'Gate G7 (v3 form) + Go baseline G0/G1/G4/G5/G6'
         run: |
           bash scripts/gate-go-v3.sh > gate-g7.json || { cat gate-g7.json; exit 1; }
-          # 执行端 S2-GO/v3 修正：Android 树 scripts/gate.sh 无 G6（G6 是 Go 独立根的层名，
-          # 在此树会被 `*) unknown fail` 判失败）；G6 形态门禁由 gate-go-v3.sh(G7) 承担。
           bash scripts/gate.sh G0 G1 G4 G5 > gate.json || { cat gate.json; exit 1; }
           echo "GATES_OK"
 
@@ -113,9 +112,6 @@ jobs:
           fi
           echo "RESOLVED_ELF=$ELF"
           FEIYU_GO_ELF="$ELF" bash scripts/pack-go-elf.sh
-          # 执行端 S2-GO/v3：AGP 拒绝 manifest 里显式 extractNativeLibs="true"（见 run 53109265021 报错），
-          # 改用官方要求的 android.packaging.jniLibs.useLegacyPackaging=true，语义等同（.so 解到 nativeLibraryDir）。
-          bash scripts/exec-legacy-packaging.sh
           cat go-elf-pack.log
 
       - name: 'Build debug APK (aarch64 only)'
@@ -143,9 +139,10 @@ jobs:
           if [ -f scripts/check_elf_alignment.sh ]; then bash scripts/check_elf_alignment.sh "$APK" | tee -a go-apk.log
           else echo "CHECK_ELF_ALIGNMENT_MISSING" | tee -a go-apk.log; fi
           echo "--- merged manifest extractNativeLibs ---" | tee -a go-apk.log
-          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -i extractNativeLibs | tee -a go-apk.log || echo "EXTRACT_NATIVE_LIBS_ATTR_ABSENT" | tee -a go-apk.log
-          echo "--- APK zip entry for libmusic-dl-sidecar.so (Defl = legacy packaging) ---" | tee -a go-apk.log
-          unzip -v "$APK" | grep 'libmusic-dl-sidecar.so' | tee -a go-apk.log
+          "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml 2>/dev/null \
+            | grep -i extractNativeLibs | tee -a go-apk.log || echo "EXTRACT_NATIVE_LIBS_ATTR_ABSENT" | tee -a go-apk.log
+          echo "--- APK zip entry for libmusic-dl-sidecar.so ---" | tee -a go-apk.log
+          unzip -lv "$APK" | grep 'lib/arm64-v8a/libmusic-dl-sidecar.so' | tee -a go-apk.log
           echo "--- unzip -l lib/arm64-v8a ---" | tee -a go-apk.log
           unzip -l "$APK" | grep 'lib/arm64-v8a' | tee -a go-apk.log
 

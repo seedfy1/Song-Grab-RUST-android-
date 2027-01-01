@@ -1,51 +1,38 @@
 #!/usr/bin/env bash
-# 执行端工具（S2-GO/v3 产生）：检查 APK 内所有 .so 的 16KB 页对齐（LOAD 段 p_align >= 0x4000）。
-# 用法: bash scripts/check_elf_alignment.sh <apk-path>
-# 输出: 每个 .so 的 LOAD 段 p_align；末尾 ALIGNED / UNALIGNED。
-# 判据（Android 15+ 16KB page）：每个可加载段的 p_align 必须是 0x4000 的整数倍。
+# S2-GO/v3.1 收编：v3 的 go-apk.yml 引用了本脚本但包里没有（执行端 v3 轮次补齐）。
+# AOSP 口径：解出 APK 内每个 lib/*/*.so，用 readelf -lW 取各 LOAD 段的 p_align，
+# 要求 ≥16KB(0x4000) 且为 16KB 倍数；判 ALIGNED / UNALIGNED。
+# 只读 APK，不改包、不写应用数据目录；临时文件放会话级临时目录。
 set -uo pipefail
-
 APK="${1:-}"
-[ -n "$APK" ] && [ -f "$APK" ] || { echo "USAGE: check_elf_alignment.sh <apk>"; exit 2; }
+if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+  echo "usage: bash scripts/check_elf_alignment.sh <apk>"; exit 2
+fi
+command -v readelf >/dev/null 2>&1 || { echo "READELF_MISSING"; exit 2; }
+command -v unzip >/dev/null 2>&1 || { echo "UNZIP_MISSING"; exit 2; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+mapfile -t LIBS < <(unzip -Z1 "$APK" | grep -E '^lib/[^/]+/[^/]+\.so$' | sort)
+echo "ELF_LIB_COUNT=${#LIBS[@]}"
+[ "${#LIBS[@]}" -gt 0 ] || { echo "check_elf_alignment: NO_LIBS"; exit 1; }
 
-# 取出 APK 里所有 lib/*.so
-unzip -q -o "$APK" 'lib/*' -d "$TMP" 2>/dev/null || true
-mapfile -t SOS < <(find "$TMP" -type f -name '*.so' | sort)
-if [ "${#SOS[@]}" -eq 0 ]; then
-  echo "check_elf_alignment: NO_SO_IN_APK"
-  exit 1
-fi
-
-BAD=0
-for so in "${SOS[@]}"; do
-  rel="${so#$TMP/}"
-  echo "--- $rel ---"
-  if ! command -v readelf >/dev/null 2>&1; then
-    echo "READELF_MISSING"; BAD=1; continue
-  fi
-  aligns="$(readelf -lW "$so" 2>/dev/null | awk '/LOAD/{print $NF}')"
-  echo "LOAD_ALIGN=$(echo "$aligns" | tr '\n' ' ')"
+ALL_OK=1
+for entry in "${LIBS[@]}"; do
+  echo "--- $entry ---"
+  out="$TMP/$(echo "$entry" | tr '/' '_')"
+  unzip -p "$APK" "$entry" > "$out" 2>/dev/null || { echo "EXTRACT_FAILED=$entry"; ALL_OK=0; continue; }
+  aligns="$(readelf -lW "$out" | awk '/^  LOAD|^ LOAD|^LOAD/ {print $NF}' | tr '\n' ' ' | sed 's/ *$//')"
+  echo "LOAD_ALIGN=$aligns"
+  if [ -z "$aligns" ]; then echo "NO_LOAD_SEGMENTS=$entry"; ALL_OK=0; continue; fi
   ok=1
   for a in $aligns; do
-    # readelf 打印 0x 前缀十六进制；bash 算术直接接受 0x10000
-    v=$((a)) 2>/dev/null || v=0
-    if [ "$v" -lt 16384 ] || [ $((v % 16384)) -ne 0 ]; then ok=0; fi
+    v=$(( a ))
+    if [ "$v" -lt 16384 ] || [ $(( v % 16384 )) -ne 0 ]; then ok=0; fi
   done
-  if [ "$ok" -eq 1 ] && [ -n "$aligns" ]; then
-    echo "  ALIGNED_OK (>= 16KB, 16KB 倍数)"
-  else
-    echo "  UNALIGNED (存在 < 16KB 或非 16KB 倍数的 LOAD 段)"
-    BAD=1
-  fi
+  if [ "$ok" -eq 1 ]; then echo "ALIGNED_OK (>= 16KB, 16KB 倍数)";
+  else echo "UNALIGNED_BAD=$entry"; ALL_OK=0; fi
 done
 
-if [ "$BAD" -eq 0 ]; then
-  echo "check_elf_alignment: ALIGNED"
-  exit 0
-else
-  echo "check_elf_alignment: UNALIGNED"
-  exit 1
-fi
+if [ "$ALL_OK" -eq 1 ]; then echo "check_elf_alignment: ALIGNED"; exit 0;
+else echo "check_elf_alignment: UNALIGNED"; exit 1; fi

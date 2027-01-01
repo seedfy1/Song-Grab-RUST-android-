@@ -20,7 +20,10 @@
    - `unzip -l <apk> | grep lib/arm64-v8a` → 确认 `.so` 确实以 uncompressed native lib 形态在包内
 6. **Mitigation（对应 ADR-0009）**：
    - 只走 `jniLibs/arm64-v8a/` → 包管理器解到 `nativeLibraryDir`（只读、可执行挂载）
-   - `<application android:extractNativeLibs="true">` 必须存在
+   - **不要**在 `AndroidManifest.xml` 写显式 `android:extractNativeLibs="true"`
+     （AGP 在 `:app:packageUniversalDebug` 直接拒绝，见 §9 首跑证据）；
+     等价写法是 `android { packaging { jniLibs { useLegacyPackaging = true } } }`，
+     由 AGP 自己向 merged manifest 注入该属性，zip entry 为 `Defl:N` 而非 stored
    - Rust 侧路径接线指向 `ApplicationInfo.nativeLibraryDir`，**不要**复用桌面自释放链
    - 禁止把 `.so` 复制/释放到应用可写目录后再 exec
 7. **Verification**：`zipalign -c -P 16 -v 4 <apk>` Verification successful；
@@ -32,10 +35,20 @@
    查 `PT_INTERP=/system/bin/linker64` 与 Android 17 的 linker 限制、
    `ET_DYN` 被当作 shared object 而非 PIE 的加载差异；不靠猜改业务代码。
    酷狗 `mobilecdn.kugou.com` IPv6 无响应 → 转开窗验收观察项（version-pins §5）。
-10. **Related**：`docs/decisions/ADR-0009.md`、`scripts/pack-go-elf.sh`、
+10. **Related**：`docs/decisions/ADR-0009.md`、`scripts/pack-go-elf.sh`（v3.1 已收敛）、
+    `scripts/check_elf_alignment.sh`、
     `scripts/gate-go-v3.sh` 的 G7-2 / G7-8、`docs/version-pins-go-v3.md`、
     `FEIYU_GO_PE_HOST_MISMATCH.md`（v1 的 PE 阻断，形态不同不要混用）。
-11. **Changelog**：S2-GO/v3 登记；状态 ⚠️ 待真机 exec 证据，拿到后更新。
+11. **Changelog**：S2-GO/v3 登记；S2-GO/v3.1 更新 §6/§10（AGP 官方等价写法 +
+    check_elf_alignment.sh 落盘）；状态 ⚠️ 待真机 exec 证据，拿到后更新。
+
+## 首跑失败事实（run 53109265021，非本码阻断）
+`android:extractNativeLibs is set to "true" in AndroidManifest.xml.
+Avoid setting android:extractNativeLibs="true" explicitly in AndroidManifest.xml,
+and instead set android.packagingOptions.jniLibs.useLegacyPackaging to true in the build script.`
+证据：`S2-GO-v3-artifacts/agp-extractNativeLibs-fail-excerpt.txt`。
+这与 W^X 本身无关（ELF 形态、jniLibs 落位、p_align 全过），是 **AGP 打包配置的写法**；
+v3.1 的 `pack-go-elf.sh` 已按官方写法收敛。
 
 ## Detect 类行动项
 G7-2 把「脚本内出现自释放/可写目录 exec 字样」变成静态机器检查；
