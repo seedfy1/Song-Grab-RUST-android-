@@ -1,4 +1,5 @@
 use tauri::Manager;
+#[cfg(desktop)]
 use tauri::{menu::Menu, menu::MenuItem, tray::MouseButton, tray::MouseButtonState, tray::TrayIconBuilder, tray::TrayIconEvent};
 
 // L0 基础设施层：公开模块供 L1–L6 依赖。
@@ -225,10 +226,14 @@ impl AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if let Err(e) = tauri::Builder::default()
+    // 全局快捷键插件的 Builder / GlobalShortcutExt 在 Android 目标下不提供（desktop-only），
+    // 故把 plugin 注册拆成 cfg 分支；其余装配链两平台共用一份。
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_opener::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    if let Err(e) = builder
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             songgrab_version,
@@ -333,9 +338,12 @@ pub fn run() {
             if let Err(e) = crate::l1::stream_proxy::start() {
                 eprintln!("本地流代理未启动：{}", e);
             }
-            // OS 全局快捷键：注册失败只留痕，不阻断启动；声明清单 ≠ 注册成功。
-            let n = crate::l6_shortcuts::register_all(app.handle());
-            eprintln!("全局快捷键已注册 {}/{}", n, crate::l6_shortcuts::SHORTCUT_BINDINGS.len());
+            #[cfg(desktop)]
+            {
+                // OS 全局快捷键：注册失败只留痕，不阻断启动；声明清单 ≠ 注册成功。
+                let n = crate::l6_shortcuts::register_all(app.handle());
+                eprintln!("全局快捷键已注册 {}/{}", n, crate::l6_shortcuts::SHORTCUT_BINDINGS.len());
+            }
             // 关闭主窗口只隐藏到托盘，退出走托盘菜单「退出」，避免托盘随进程一起消失。
             let handle = app.handle().clone();
             if let Some(win) = app.get_webview_window("main") {
@@ -348,45 +356,48 @@ pub fn run() {
                     }
                 });
             }
-            // 托盘：最小化/关闭后可从托盘找回主窗口；左键单击显示主窗口，右键弹菜单。
-            let show = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
-            let mut tray = TrayIconBuilder::with_id("songgrab-tray")
-                .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "show" => {
-                        if let Some(win) = app.get_webview_window("main") {
-                            let _ = win.show();
-                            let _ = win.unminimize();
-                            let _ = win.set_focus();
+            #[cfg(desktop)]
+            {
+                // 托盘：最小化/关闭后可从托盘找回主窗口；左键单击显示主窗口，右键弹菜单。
+                let show = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+                let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&show, &quit])?;
+                let mut tray = TrayIconBuilder::with_id("songgrab-tray")
+                    .menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app, event| match event.id.as_ref() {
+                        "show" => {
+                            if let Some(win) = app.get_webview_window("main") {
+                                let _ = win.show();
+                                let _ = win.unminimize();
+                                let _ = win.set_focus();
+                            }
                         }
-                    }
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = event
-                    {
-                        if let Some(win) = tray.app_handle().get_webview_window("main") {
-                            let _ = win.show();
-                            let _ = win.unminimize();
-                            let _ = win.set_focus();
+                        "quit" => app.exit(0),
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            if let Some(win) = tray.app_handle().get_webview_window("main") {
+                                let _ = win.show();
+                                let _ = win.unminimize();
+                                let _ = win.set_focus();
+                            }
                         }
-                    }
-                });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
-            } else {
-                // 取空不再静默跳过：托盘会退化成无图标，明确留痕便于定位。
-                eprintln!("SongGrab：未取得默认窗口图标，托盘将使用系统默认图标");
+                    });
+                if let Some(icon) = app.default_window_icon() {
+                    tray = tray.icon(icon.clone());
+                } else {
+                    // 取空不再静默跳过：托盘会退化成无图标，明确留痕便于定位。
+                    eprintln!("SongGrab：未取得默认窗口图标，托盘将使用系统默认图标");
+                }
+                tray.build(app)?;
             }
-            tray.build(app)?;
             Ok(())
         })
         .run(tauri::generate_context!())

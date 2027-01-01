@@ -7,7 +7,9 @@
 //! `on_shortcut` 返回 Result；注册失败只记录、不阻断启动（快捷键被其它程序占用是
 //! 运行期事实，不伪装成已生效）。`global_shortcut_state` 只返回声明清单，不等于注册成功。
 
+#[cfg(desktop)]
 use tauri::{AppHandle, Emitter};
+#[cfg(desktop)]
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// 绑定表：OS 快捷键 → 前端动作名。与 `src/player.js` 的 `sg-global-shortcut` 监听一一对应。
@@ -32,6 +34,7 @@ pub const SHORTCUT_ACTIONS: &[&str] = &[
 ];
 
 /// 在 `setup` 中调用。重复注册由插件自身去重；失败逐条留痕，不 panic、不 unwrap。
+#[cfg(desktop)]
 pub fn register_all(app: &AppHandle) -> usize {
     let gs = app.global_shortcut();
     let mut ok = 0usize;
@@ -49,6 +52,7 @@ pub fn register_all(app: &AppHandle) -> usize {
 }
 
 /// 已注册数量（运行期事实），供 `setup` 留痕；与 `SHORTCUT_ACTIONS` 的声明数分开。
+#[cfg(desktop)]
 pub fn registered_count(app: &AppHandle) -> usize {
     SHORTCUT_BINDINGS
         .iter()

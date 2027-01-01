@@ -21,7 +21,7 @@ use crate::l2::dto::SongQuery;
 use crate::l2::traits::{SourceResolver, Store};
 use crate::l3::naming::render as render_name;
 use crate::l1::music_dl_sidecar::{source_cookie_path, write_source_cookie, MusicDlSidecar};
-use crate::l1::process_runner::StdCommandRunner;
+use crate::l1::rust_sidecar_runner::InProcessRunner;
 use crate::l3::state::GrabState;
 use crate::l3::text::split_author_choices;
 use crate::l4::grab::{need_author_tsv, pick_display, select_song, GrabOutcome, GrabRequest, SelectVia};
@@ -851,6 +851,19 @@ pub async fn open_bili_preview(app: AppHandle, url: String) -> CommandOutcome {
 
 #[tauri::command]
 pub async fn choose_out_dir(app: AppHandle) -> PathOutcome {
+    // blocking_pick_folder 在 Android 目标下的 FileDialogBuilder 不存在（工单 S1-v3 17 个错之一）。
+    // mobile 走明确不可用，不伪造目录；desktop 保持原阻塞选目录实现。
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        return PathOutcome {
+            ok: false,
+            path: String::new(),
+            message: "Android 端暂不支持目录选择（info-insufficient）".to_owned(),
+        };
+    }
+    #[cfg(desktop)]
+    {
     match app.dialog().file().blocking_pick_folder() {
         Some(folder) => match folder.into_path() {
             Ok(path) => PathOutcome {
@@ -869,6 +882,7 @@ pub async fn choose_out_dir(app: AppHandle) -> PathOutcome {
             path: String::new(),
             message: "未选择保存目录".to_owned(),
         },
+    }
     }
 }
 
