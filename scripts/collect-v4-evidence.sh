@@ -54,16 +54,24 @@ say "--- ls -l (权限位 / 属主) ---"; cat "$OUT/ls-native-lib.txt" | tee -a 
 adb shell mount > "$OUT/mount.txt" 2>&1 || true
 say "--- mount noexec 相关 ---"; grep -E ' /data |noexec' "$OUT/mount.txt" | tee -a "$LOG" || say "NO_NOEXEC_LINE"
 
-# 唯一硬证据：直接 execve
+# 唯一硬证据：直接 execve。
+# v5 收口修正：本 Go CLI 要求 command 是第一个参数，--help 被当成命令、退 2 但输出真实 JSON 信封；
+# v4 用「--help 退 0」判据会误报 FAIL（工单 §7.1）。改用 `sources`（无参数、exit 0、输出 "ok":true）。
 adb shell "$LIBDIR/libmusic-dl-sidecar.so" --help > "$OUT/execve-help.txt" 2>&1
+HELP_EX=$?
+say "EXECVE_HELP_EXIT=$HELP_EX（仅留档，不作判据）"
+say "--- execve --help 输出（前 20 行） ---"
+head -20 "$OUT/execve-help.txt" | tee -a "$LOG"
+adb shell "$LIBDIR/libmusic-dl-sidecar.so" sources > "$OUT/execve-sources.txt" 2>&1
 EX=$?
 say "EXECVE_EXIT=$EX"
-say "--- execve --help 输出（前 40 行） ---"
-head -40 "$OUT/execve-help.txt" | tee -a "$LOG"
-if [ "$EX" -eq 0 ] && [ -s "$OUT/execve-help.txt" ] && ! grep -qiE 'Permission denied|EACCES|not executable' "$OUT/execve-help.txt"; then
-  say "EXECVE_REALITY=PASS"
+say "--- execve sources 输出（前 20 行） ---"
+head -20 "$OUT/execve-sources.txt" | tee -a "$LOG"
+if [ "$EX" -eq 0 ] && grep -q '"ok"[[:space:]]*:[[:space:]]*true' "$OUT/execve-sources.txt" \
+   && ! grep -qiE 'Permission denied|EACCES|not executable' "$OUT/execve-sources.txt"; then
+  say "EXECVE_REALITY=PASS（sources 退 0 且输出 ok:true，v4 真机实测已证）"
 else
-  say "EXECVE_REALITY=FAIL（按 runbook §9 单列一轮查 PT_INTERP / ET_DYN 加载差异，不猜改业务代码）"
+  say "EXECVE_REALITY=FAIL（按 W^X runbook §9 单列一轮查 PT_INTERP / ET_DYN 加载差异，不猜改业务代码）"
 fi
 
 adb logcat -s FeiyuPlayback:* FeiyuCore:* FeiyuBridge:* -d > "$OUT/logcat-tags.txt" 2>&1 || true

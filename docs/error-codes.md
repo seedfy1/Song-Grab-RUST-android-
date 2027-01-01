@@ -17,6 +17,8 @@
 | FEIYU_JNI_PANIC_GUARD | L3 | error | 内部错误，已生成诊断包 | `docs/runbooks/FEIYU_JNI_PANIC_GUARD.md` |
 | FEIYU_PLAYBACK_FGS_TIMEOUT | Kotlin | warn | 播放被系统中断，可从通知恢复 | `docs/runbooks/FEIYU_PLAYBACK_FGS_TIMEOUT.md` |
 | FEIYU_CMD_NOT_IN_WHITELIST | l5 | error | 内部契约错误，已生成诊断包 | `docs/runbooks/FEIYU_CMD_NOT_IN_WHITELIST.md` |
+| FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED | L1 | error | 多源能力暂不可用，已生成诊断包 | `docs/runbooks/FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED.md` |
+| FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF | L1 | error | 网络解析不可用，请检查构建口径（cgo/bionic） | `docs/runbooks/FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF.md` |
 
 ## 3. 与既有口径的关系
 - `generic/3`（端点未配置 / 网络失败的如实口径）**保留并纳入字典**，归 `FEIYU_CORE_ENDPOINT_EMPTY` 与 `FEIYU_CORE_NETWORK_FAILED`（INV-10：不伪造数据）。

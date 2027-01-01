@@ -141,6 +141,24 @@ user_text = "内部契约错误，已生成诊断包"
 runbook = "docs/runbooks/FEIYU_CMD_NOT_IN_WHITELIST.md"
 since = "S2"
 
+[[errors]]
+code = "FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED"
+layer = "L1"
+severity = "error"
+message = "Android 侧未从 ApplicationInfo.nativeLibraryDir 取得 Go sidecar 路径，或路径不可 exec"
+user_text = "多源能力暂不可用，已生成诊断包"
+runbook = "docs/runbooks/FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED.md"
+since = "S2-GO/v4"
+
+[[errors]]
+code = "FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF"
+layer = "L1"
+severity = "error"
+message = "CGO_ENABLED=0 纯 Go 解析器在 Android 无 /etc/resolv.conf，回落 [::1]:53 致 7 源 DNS 全失败"
+user_text = "网络解析不可用，请检查构建口径（cgo/bionic）"
+runbook = "docs/runbooks/FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF.md"
+since = "S2-GO/v5"
+
 # ---- 事件名（E-01，G5-1 覆盖检查）----
 # tag 决定归因树分派（可诊断性方案 5.3 / Δ-02）
 [[events]]
