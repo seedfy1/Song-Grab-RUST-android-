@@ -39,7 +39,9 @@ fi
 
 # DR-03 双路径：编译侧（NDK 版本决定）与打包侧（独立）分开处理
 if [ -f "${NDK_HOME:-}/source.properties" ]; then
-  NDKREV="$(grep -m1 '^Pkg.Revision' "${NDK_HOME}/source.properties" | tr -dc '0-9.' | cut -d. -f1)"
+  # S0/v5 工单 §6 修复：原写法会把 "Pkg.Revision" 里的点一并保留，
+  # 导致 cut -d. -f1 得空串、r28 被误判进 <=r27 分支。改为先剥等号右侧再取主版本。
+  NDKREV="$(grep -m1 '^Pkg.Revision' "${NDK_HOME}/source.properties" | sed 's/.*= *//' | cut -d. -f1)"
   if [ "${NDKREV:-0}" -ge 28 ] 2>/dev/null; then
     echo "DR03_PATH=NDK>=r28 (编译侧默认 16KB 对齐，不需 RUSTFLAGS)" >&2
   else

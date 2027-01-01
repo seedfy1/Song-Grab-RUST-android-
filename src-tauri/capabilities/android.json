@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-main",
+  "description": "S1 最小壳：仅放开 WebView 主窗口与日志插件所需权限，播放层命令后续按 C-01 双白名单追加",
+  "windows": ["main"],
+  "platforms": ["android"],
+  "permissions": [
+    "core:default",
+    "log:default"
+  ]
+}

@@ -65,8 +65,8 @@
 
 | 项 | 为什么只能 S1 | 消解方式 |
 |---|---|---|
-| Gradle / AGP / Kotlin 实际钉值 | 必须由 `tauri android init` 生成的 `gen/android` 模板倒推（DR-01 禁手写臆测） | S1 init 后读 `gradle-wrapper.properties` / `build.gradle.kts` 回填并标 `[F]` |
+| Gradle / AGP / Kotlin 实际钉值 | 必须由 `tauri android init` 生成的 `gen/android` 模板倒推（DR-01 禁手写臆测） | **S1 `android-shell` job 的 `android-template-pins.log` 落盘证据**，回填后标 `[F]` |
 | L0–L3 职责各一句 | 属 `docs/layer-map.md` 终稿，需你对既有分层的口径 | S1 工单附一句即可 |
-| targetSdk 36 vs 模板 37 覆盖 | 模板值要 init 后才可见 | S1 单列工单（DR-02） |
+| targetSdk 36 vs 模板 37 覆盖 | 模板值要 init 后才可见 | **S1 `scripts/patch-android-gradle.sh` 钉 36**，工单贴 patch 输出（DR-02） |
 
 回填后同样标 `[F]`；hash 变化进新 `build_id`。

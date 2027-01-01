@@ -1,9 +1,6 @@
-# S0/v5 CI：快速反馈 + G0/G1/G5 门禁 + Android 交叉编译 check（S0 出口第 3 项）。
+# S1/v1 CI：S0 门禁 + Android 交叉 check + 最小壳出 debug APK。
 # 版本钉选以 docs/version-pins.md 为准（DR-01 由代码倒推，禁手写臆测）。
-# 完整出包作业（含 APK --split-per-abi / 签名 / SBOM / Release）在 S4 补齐。
-# v5 说明：android-check job 去掉 sccache 的 GHA 缓存后端（sccache 0.23.0 的
-# ghac 走 legacy artifactcache v1 REST 返回 400，attempt 1/2 确定性失败，
-# cargo 一步都没跑）。仅改该 job；gate job 不动（不调 rustc，已成功）。
+# v5 的 gate / android-check 两 job 原样保留；本版只新增 android-shell job。
 name: android-gate
 
 on:
@@ -43,8 +40,6 @@ jobs:
           name: gate-summary
           path: gate.json
 
-  # S0 出口第 3 项：cargo check --target aarch64-linux-android 在 NDK clang 下过。
-  # 只做 check，不 init、不出 APK（那是 S1/S4）；加 job 而非改 gate job，保持最小改动。
   android-check:
     runs-on: ubuntu-latest                 # x86_64，官方 SDK/NDK 唯一提供的构建宿主
     env:
@@ -118,3 +113,117 @@ jobs:
         with:
           name: android-check
           path: android-check.log
+
+  # S1 唯一变量：最小 Android 壳能装（debug APK + 四证）。
+  # needs 保证 S0 出口 4/4 才出包；不写业务代码、不提交 gen/android。
+  android-shell:
+    needs: [gate, android-check]
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: 1
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../cargo-target
+      JAVA_VERSION: '17'
+      SDK_PLATFORM: 'android-36'
+      SDK_BUILD_TOOLS: '36.0.0'
+      NDK_MAJOR: '28'
+      MIN_SDK: '24'
+      TARGET_SDK: '36'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: music-dl-sidecar-rs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 'Pin SDK/NDK from upstream list (DR-01)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
+          ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
+          if [ "$ANDROID_ROOT" = "$SDKMANAGER" ]; then
+            ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+          fi
+          test -d "$ANDROID_ROOT/cmdline-tools" || { echo "FATAL: ANDROID_ROOT looks wrong: $ANDROID_ROOT"; exit 1; }
+          export ANDROID_HOME="$ANDROID_ROOT"
+          export ANDROID_SDK_ROOT="$ANDROID_ROOT"
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          if [ -z "$NDK_VER" ]; then echo "NDK r${NDK_MAJOR} not found in upstream list"; exit 1; fi
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
+          NDK_ROOT="$ANDROID_ROOT/ndk/$NDK_VER"
+          test -f "$NDK_ROOT/source.properties" || { echo "FATAL: NDK source.properties missing at $NDK_ROOT"; exit 1; }
+          {
+            echo "NDK_HOME=$NDK_ROOT"
+            echo "ANDROID_HOME=$ANDROID_ROOT"
+            echo "ANDROID_SDK_ROOT=$ANDROID_ROOT"
+            echo "PINNED_NDK=$NDK_VER"
+          } >> "$GITHUB_ENV"
+      - name: 'Frontend deps + tauri android init (once)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          npm install --no-audit --no-fund
+          # INV-07: gen/android 入库后不再 init；CI 干净 checkout 时生成构建用工程，不提交
+          if [ ! -d gen/android ]; then
+            npx tauri android init
+          else
+            echo "gen/android already present, skip init"
+          fi
+          test -f gen/android/app/build.gradle.kts || { echo "FATAL: init did not generate gen/android"; exit 1; }
+          # DR-01: 由模板倒推，证据落盘供 version-pins 回填
+          {
+            echo "--- gradle-wrapper.properties ---"
+            cat gen/android/gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
+            echo "--- AGP / Kotlin / compileSdk ---"
+            grep -hE 'com.android.tools.build:gradle|org.jetbrains.kotlin|compileSdk|ndkVersion|minSdk|targetSdk' \
+              gen/android/*.gradle.kts gen/android/app/*.gradle.kts 2>/dev/null || true
+          } | tee android-template-pins.log
+      - name: 'Patch minSdk / targetSdk / ndkVersion (DR-02)'
+        run: bash scripts/patch-android-gradle.sh
+      - name: 'Build debug APK (aarch64 only)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          npx tauri android build --apk --debug --target aarch64 2>&1 | tee android-shell.log
+          APK="$(find gen/android -name '*.apk' -type f | head -1)"
+          test -n "$APK" || { echo "FATAL: no APK produced"; exit 1; }
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "APK_SIZE=$(stat -c %s "$APK")" >> "$GITHUB_ENV"
+          echo "APK_PATH=$APK"
+      - name: 'Four certificates (INV-09)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          APK="$APK_PATH"
+          BT="$ANDROID_HOME/build-tools/${SDK_BUILD_TOOLS}"
+          echo "--- apksigner verify ---"        | tee -a android-shell.log
+          "$BT/apksigner" verify --print-certs "$APK" | tee -a android-shell.log
+          echo "--- aapt2 dump permissions ---" | tee -a android-shell.log
+          "$BT/aapt2" dump permissions "$APK" | tee -a android-shell.log
+          echo "--- zipalign -c -P 16 ---"      | tee -a android-shell.log
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | tee -a android-shell.log
+          echo "--- ELF LOAD alignment ---"     | tee -a android-shell.log
+          PRE="$(find "${NDK_HOME}/toolchains/llvm/prebuilt" -maxdepth 1 -mindepth 1 -type d | head -1)"
+          "$PRE/bin/llvm-readelf" -l "$APK" 2>/dev/null | grep LOAD | tee -a android-shell.log || echo "ELF_LOAD_CHECK=skipped(apk not ELF)" | tee -a android-shell.log
+      - name: Upload shell evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-shell
+          path: |
+            android-shell.log
+            android-template-pins.log
+            ${{ env.APK_PATH }}

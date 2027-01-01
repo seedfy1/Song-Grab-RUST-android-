@@ -1,0 +1,11 @@
+# S1 特性开关骨架（INV-08：每轮只改一个变量的落地手段）
+# 真值源在 contracts/feiyu.toml；本文件只登记开关名与默认态，不承载业务逻辑。
+# 出包后由执行端在工单里逐项回交真机现象，再单项翻转。
+
+[features]
+android_shell         = true    # S1：最小壳能装
+endpoint_config       = false   # S2：端点配置/连通（endpoints.json 为空，如实 generic/3）
+media3_playback       = false   # S3：自研 MediaSessionService 同进程播放
+playback_process      = false   # P1/S5：:playback 独立进程
+frontend_bridge       = false   # S7：platform.ts + nativeAudio.ts 遥控器
+desktop_capability_cut = false  # S8：l6_shortcuts / 托盘 cfg 隔离
