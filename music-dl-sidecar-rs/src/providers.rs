@@ -23,6 +23,10 @@ use crate::registry::{has_capability, Cap, SOURCES};
 
 pub type ProviderResult<T> = Result<T, String>;
 
+/// 自研音源实现：`qq`（S2-p1，`u.y.qq.com/cgi-bin/musicu.fcg` 协议）。
+/// 其余 6 源由后续轮次逐个落地；未落地前由 `factory` 回落基线 `MusicLibClient`。
+pub mod qq;
+
 /// 等价于 Go `registry.Client` 的 9 个方法（含可选能力的 stub 实现）。
 /// `Send + Sync` 供 `search-server` 的多源并发查询跨线程移动/共享客户端。
 pub trait Client: Send + Sync {

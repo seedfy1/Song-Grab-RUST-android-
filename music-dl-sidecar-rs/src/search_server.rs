@@ -29,9 +29,10 @@ struct SearchServerSong {
 
 /// `runSearchServer` 是常驻入口：stdout 第一行 PORT:<port> 后不再写业务 JSON。
 pub fn serve(store: &CookieStore) -> Result<(), String> {
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|e| format!("listen for local search: {e}"))?;
-    let port = listener.local_addr()
+    let listener =
+        TcpListener::bind("127.0.0.1:0").map_err(|e| format!("listen for local search: {e}"))?;
+    let port = listener
+        .local_addr()
         .map_err(|e| format!("write local search port: {e}"))?
         .port();
     // 对应 Go `fmt.Fprintf(stdout, "PORT:%d\n", port)` + `Sync()`：立即把端口交给父进程。
@@ -57,7 +58,9 @@ fn handle_connection(stream: TcpStream, store: &CookieStore) {
     // Go `http.Server{ReadTimeout: 30s, WriteTimeout: 60s}` 的连接级 deadline 口径。
     let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(60)));
-    let Ok(clone) = stream.try_clone() else { return };
+    let Ok(clone) = stream.try_clone() else {
+        return;
+    };
     let mut reader = BufReader::new(clone);
     let mut stream_for_write = stream;
     // HTTP/1.1 keep-alive：同一连接可承载多次 GET，与 Go http.Server 默认行为一致。
@@ -77,11 +80,17 @@ fn handle_connection(stream: TcpStream, store: &CookieStore) {
             };
             header_bytes += read;
             if header_bytes > MAX_HEADER_BYTES {
-                write_error(&mut stream_for_write, 431, "Request Header Fields Too Large");
+                write_error(
+                    &mut stream_for_write,
+                    431,
+                    "Request Header Fields Too Large",
+                );
                 return;
             }
             let trimmed = line.trim_end_matches(['\r', '\n']);
-            if trimmed.is_empty() { break; }
+            if trimmed.is_empty() {
+                break;
+            }
             if trimmed.eq_ignore_ascii_case("Connection: close") {
                 connection_close = true;
             }
@@ -91,8 +100,11 @@ fn handle_connection(stream: TcpStream, store: &CookieStore) {
         let target = parts.next().unwrap_or("").to_owned();
         let version = parts.next().unwrap_or("").to_owned();
         let keep_alive = version != "HTTP/1.0" && !connection_close;
-        let should_close = handle_request(&mut stream_for_write, &method, &target, store, keep_alive);
-        if should_close || !keep_alive { return; }
+        let should_close =
+            handle_request(&mut stream_for_write, &method, &target, store, keep_alive);
+        if should_close || !keep_alive {
+            return;
+        }
     }
 }
 
@@ -117,8 +129,18 @@ fn handle_request(
         return true;
     }
     let query = parse_query(raw_query);
-    let keyword = query.get("keyword").cloned().unwrap_or_default().trim().to_owned();
-    let sources_param = query.get("sources").cloned().unwrap_or_default().trim().to_owned();
+    let keyword = query
+        .get("keyword")
+        .cloned()
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    let sources_param = query
+        .get("sources")
+        .cloned()
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
     if keyword.is_empty() {
         write_error(stream, 400, "missing keyword");
         return true;
@@ -130,18 +152,26 @@ fn handle_request(
     let sources: Vec<String> = sources_param.split(',').map(|s| s.to_owned()).collect();
     let (songs, total) = search_all_with_total(&keyword, &sources, store);
     // 与 Go `json.NewEncoder(w).Encode(map[string]interface{}{...})` 同键序、同字段、同尾换行。
-    let body = format!("{}\n", serde_json::to_string(&json!({
-        "keyword": keyword,
-        "sources": sources,
-        "songs": songs,
-        "total": total,
-    })).unwrap_or_default());
+    let body = format!(
+        "{}\n",
+        serde_json::to_string(&json!({
+            "keyword": keyword,
+            "sources": sources,
+            "songs": songs,
+            "total": total,
+        }))
+        .unwrap_or_default()
+    );
     write_json(stream, &body, keep_alive);
     false
 }
 
 /// 与 Go 一致：按 sources 逗号拆分并发查询；未知源与单源错误静默跳过。
-fn search_all_with_total(keyword: &str, sources: &[String], store: &CookieStore) -> (Vec<SearchServerSong>, usize) {
+fn search_all_with_total(
+    keyword: &str,
+    sources: &[String],
+    store: &CookieStore,
+) -> (Vec<SearchServerSong>, usize) {
     let results: Mutex<Vec<SearchServerSong>> = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for source in sources {
@@ -156,7 +186,9 @@ fn search_all_with_total(keyword: &str, sources: &[String], store: &CookieStore)
             let keyword = keyword.to_owned();
             let source_name = source.to_owned();
             scope.spawn(move || {
-                let Ok(songs) = client.search(&keyword) else { return };
+                let Ok(songs) = client.search(&keyword) else {
+                    return;
+                };
                 if let Ok(mut guard) = results.lock() {
                     for song in songs {
                         guard.push(SearchServerSong {
@@ -183,7 +215,9 @@ fn search_all_with_total(keyword: &str, sources: &[String], store: &CookieStore)
 fn parse_query(raw: &str) -> std::collections::BTreeMap<String, String> {
     let mut out = std::collections::BTreeMap::new();
     for pair in raw.split('&') {
-        if pair.is_empty() { continue; }
+        if pair.is_empty() {
+            continue;
+        }
         let (k, v) = match pair.split_once('=') {
             Some((k, v)) => (k, v),
             None => (pair, ""),
@@ -200,7 +234,10 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0usize;
     while i < bytes.len() {
         match bytes[i] {
-            b'+' => { out.push(b' '); i += 1; }
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
             b'%' if i + 2 < bytes.len() => {
                 let hi = hex(bytes[i + 1]);
                 let lo = hex(bytes[i + 2]);
@@ -212,7 +249,10 @@ fn percent_decode(s: &str) -> String {
                     i += 1;
                 }
             }
-            b => { out.push(b); i += 1; }
+            b => {
+                out.push(b);
+                i += 1;
+            }
         }
     }
     String::from_utf8_lossy(&out).into_owned()
@@ -258,7 +298,13 @@ fn write_error(stream: &mut TcpStream, status: u16, text: &str) {
 }
 
 /// 供等价性检查/单测读的契约字符串（与 Go 源码内字符串交叉印证）。
-pub const CONTRACT_STRINGS: [&str; 5] = ["PORT:{port}", "search-server", "missing keyword", "missing sources", "/search"];
+pub const CONTRACT_STRINGS: [&str; 5] = [
+    "PORT:{port}",
+    "search-server",
+    "missing keyword",
+    "missing sources",
+    "/search",
+];
 
 #[cfg(test)]
 mod tests {
@@ -269,10 +315,17 @@ mod tests {
         // Go encoding/json 对 map 按键名排序；serde_json::Map 默认 BTreeMap 同序。
         let body = serde_json::to_string(&json!({
             "keyword": "晴天", "sources": ["netease"], "songs": [], "total": 0,
-        })).unwrap_or_default();
-        assert!(body.find("\"keyword\"").unwrap_or(usize::MAX) < body.find("\"songs\"").unwrap_or(0));
-        assert!(body.find("\"songs\"").unwrap_or(usize::MAX) < body.find("\"sources\"").unwrap_or(0));
-        assert!(body.find("\"sources\"").unwrap_or(usize::MAX) < body.find("\"total\"").unwrap_or(0));
+        }))
+        .unwrap_or_default();
+        assert!(
+            body.find("\"keyword\"").unwrap_or(usize::MAX) < body.find("\"songs\"").unwrap_or(0)
+        );
+        assert!(
+            body.find("\"songs\"").unwrap_or(usize::MAX) < body.find("\"sources\"").unwrap_or(0)
+        );
+        assert!(
+            body.find("\"sources\"").unwrap_or(usize::MAX) < body.find("\"total\"").unwrap_or(0)
+        );
     }
 
     #[test]
@@ -285,7 +338,10 @@ mod tests {
     #[test]
     fn unknown_sources_are_skipped_and_results_are_empty_not_fabricated() {
         let store = CookieStore::default();
-        let (songs, total) = search_all_with_total("晴天", &["nope".to_owned(), "qq".to_owned()], &store);
+        // 只用未实现的源名：此断言验证「未实现=跳过、不伪造结果」，
+        // 不能挂 qq —— qq 已接真协议，会联网返回真实结果。
+        let (songs, total) =
+            search_all_with_total("晴天", &["nope".to_owned(), "alsonope".to_owned()], &store);
         assert_eq!(total, 0);
         assert!(songs.is_empty());
     }

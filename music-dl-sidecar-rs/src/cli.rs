@@ -5,6 +5,7 @@
 
 use crate::commands::{self, CookieStore, Options};
 use crate::contract;
+use crate::providers;
 use crate::search_server;
 
 /// 一次 CLI 调用的可捕获结果，供 Rust 进程内 runner（无子进程）复用。
@@ -179,8 +180,15 @@ fn envelope_outcome(cmd: &str, source: &str, code: &str, message: &str, exit: i3
     CliOutcome::from_envelope(&contract::err(cmd, source, code, message, exit), stderr, exit)
 }
 
+/// 把自研音源实现装进 `providers::PROVIDER_FACTORY`（OnceLock::set 幂等）。
+/// 只实现 trait 不注入不生效：`make_client` 优先读该工厂，否则回落基线 `MusicLibClient`。
+fn install_providers() {
+    providers::set_provider_factory(providers::qq::factory);
+}
+
 /// 进程内分发：覆盖 23 个信封命令；`search-server` 是常驻命令，只在 CLI 二进制形态提供。
 pub fn run_in_process(argv: &[String]) -> CliOutcome {
+    install_providers();
     // 与 Go `run(argv)` 同序：空命令先报 usage，不读 cookie 文件。
     if argv.is_empty() {
         let stderr = usage_text();
@@ -213,6 +221,7 @@ pub fn run_in_process(argv: &[String]) -> CliOutcome {
 
 /// CLI 二进制形态：完整 24 命令（含常驻 `search-server`）。
 pub fn run(argv: &[String]) -> CliOutcome {
+    install_providers();
     if argv.first().map(|s| s.trim().to_lowercase()).as_deref() != Some("search-server") {
         return run_in_process(argv);
     }
