@@ -84,6 +84,8 @@ export type FeatureFlag = 'android_auto' | 'native_queue' | 'vbr_seek' | 'http_c
 | FEIYU_JNI_PANIC_GUARD | L3 | error | docs/runbooks/FEIYU_JNI_PANIC_GUARD.md |
 | FEIYU_PLAYBACK_FGS_TIMEOUT | Kotlin | warn | docs/runbooks/FEIYU_PLAYBACK_FGS_TIMEOUT.md |
 | FEIYU_CMD_NOT_IN_WHITELIST | l5 | error | docs/runbooks/FEIYU_CMD_NOT_IN_WHITELIST.md |
+| FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED | L1 | error | docs/runbooks/FEIYU_GO_NATIVE_LIB_PATH_UNRESOLVED.md |
+| FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF | L1 | error | docs/runbooks/FEIYU_GO_PUREGO_DNS_NO_RESOLVCONF.md |
 
 ===== event_names.txt =====
 # 生成物：事件名白名单（源 contracts/feiyu.toml）
