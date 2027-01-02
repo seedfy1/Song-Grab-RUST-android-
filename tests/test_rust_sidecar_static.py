@@ -27,12 +27,25 @@ endpoints = json.loads(read('music-dl-sidecar-rs/endpoints.json'))
 conf = json.loads(read('src-tauri/tauri.conf.json'))
 
 # R1 装配切换
-chk('R01 生产装配走 InProcessRunner，StdCommandRunner 退出生产路径',
-    'use crate::l1::rust_sidecar_runner::InProcessRunner;' in lib
-    and 'InProcessRunner::default()' in lib
-    and 'MusicDlSidecar<InProcessRunner>' in lib
-    and 'use crate::l1::process_runner::StdCommandRunner;' not in lib
-    and 'StdCommandRunner::default()' not in lib)
+# S2-GO/v6.2 路线反转（ADR-0008/0009）：Go cgo ELF 以 lib/arm64-v8a/libmusic-dl-sidecar.so
+# 进包，v4 接线（4ad8c7b71e4b）经 JNI/Context 取 ApplicationInfo.nativeLibraryDir，
+# ensure_program() 返回真实 .so 路径，生产装配由 StdCommandRunner 直调子进程。
+# 与 S0 TLS 切换时 A5 断言反转同性质：守卫不放宽、不删除，只换成新代次的正向断言。
+# 注：l1/music_dl_sidecar.rs 的 `impl Default for MusicDlSidecar<InProcessRunner>`
+# 是非生产遗留（R09 仍检查它），不参与本条「生产装配」断言。
+cmds = read('src-tauri/src/l5/commands.rs')
+chk('R01 生产装配走 StdCommandRunner，InProcessRunner 退出生产路径',
+    'use crate::l1::process_runner::StdCommandRunner;' in lib
+    and 'StdCommandRunner::default()' in lib
+    and 'MusicDlSidecar<StdCommandRunner>' in lib
+    and 'use crate::l1::process_runner::StdCommandRunner;' in cmds
+    and 'StdCommandRunner::default()' in cmds
+    and 'MusicDlSidecar<StdCommandRunner>' in cmds
+    and 'use crate::l1::rust_sidecar_runner::InProcessRunner;' not in lib
+    and 'InProcessRunner::default()' not in lib
+    and 'MusicDlSidecar<InProcessRunner>' not in lib
+    and 'use crate::l1::rust_sidecar_runner::InProcessRunner;' not in cmds
+    and 'InProcessRunner::default()' not in cmds)
 chk('R02 InProcessRunner 实现同一 CommandRunner 端口并复用进程内分发',
     'impl CommandRunner for InProcessRunner' in runner
     and 'music_dl_sidecar_rs::cli::run_in_process' in runner

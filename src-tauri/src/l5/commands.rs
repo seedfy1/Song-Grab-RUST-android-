@@ -21,7 +21,7 @@ use crate::l2::dto::SongQuery;
 use crate::l2::traits::{SourceResolver, Store};
 use crate::l3::naming::render as render_name;
 use crate::l1::music_dl_sidecar::{source_cookie_path, write_source_cookie, MusicDlSidecar};
-use crate::l1::rust_sidecar_runner::InProcessRunner;
+use crate::l1::process_runner::StdCommandRunner;
 use crate::l3::state::GrabState;
 use crate::l3::text::split_author_choices;
 use crate::l4::grab::{need_author_tsv, pick_display, select_song, GrabOutcome, GrabRequest, SelectVia};
@@ -671,9 +671,10 @@ pub struct QrMultiStart {
     pub message: String,
 }
 
-fn multi_adapter(source: &str, _state: &AppState) -> MusicDlSidecar<InProcessRunner> {
+fn multi_adapter(source: &str, _state: &AppState) -> MusicDlSidecar<StdCommandRunner> {
+    crate::android_log::bridge(&format!("multi_adapter source={}", source));
     MusicDlSidecar::for_source(
-        InProcessRunner::default(),
+        StdCommandRunner::default(),
         crate::l1::embedded_sidecar::ensure_program(),
         source_cookie_path(),
         source,

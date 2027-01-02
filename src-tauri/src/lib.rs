@@ -4,6 +4,7 @@ use tauri::{menu::Menu, menu::MenuItem, tray::MouseButton, tray::MouseButtonStat
 
 // L0 基础设施层：公开模块供 L1–L6 依赖。
 pub mod l0;
+pub mod android_log;
 
 // L2 端口层 / L3 领域层：P2 落盘。
 pub mod l2;
@@ -37,7 +38,7 @@ use crate::l1::lofty_adapter::LoftyAdapter;
 use crate::l1::music_dl_sidecar::MusicDlSidecar;
 use crate::l1::netease_resolve::NeteaseLinkResolver;
 use crate::l1::netease_search::NeteaseSearchResolver;
-use crate::l1::rust_sidecar_runner::InProcessRunner;
+use crate::l1::process_runner::StdCommandRunner;
 use crate::l1::quality::BestQualityPolicy;
 use crate::l1::store::FileStore;
 use crate::l1::ureq_downloader::UreqDownloader;
@@ -52,7 +53,7 @@ pub struct AppState {
     /// 只读程序目录下的 netease_cookie.txt，绝不喂 B站 cookies.txt 给网易（用户红线）。
     pub netease: NeteaseSearchResolver,
     /// 多源路由：B站 / 网易走纯 Rust 内置，其余 5 源走 Rust 进程内 sidecar。
-    pub linker: SourceRouter<BiliLinkResolver, NeteaseLinkResolver, MusicDlSidecar<InProcessRunner>>,
+    pub linker: SourceRouter<BiliLinkResolver, NeteaseLinkResolver, MusicDlSidecar<StdCommandRunner>>,
     pub downloader: UreqDownloader,
     pub reader: LoftyAdapter,
     pub store: FileStore,
@@ -88,7 +89,7 @@ impl Default for AppState {
             extra.insert(
                 key.to_owned(),
                 MusicDlSidecar::for_source(
-                    InProcessRunner::default(),
+                    StdCommandRunner::default(),
                     program.clone(),
                     sidecar_cookie.clone(),
                     key,
@@ -209,7 +210,7 @@ impl AppState {
     /// 用已装配端口构造 L4 GrabFlow（消费端口引用，不转移所有权）。
     pub fn grab_flow(&self) -> crate::l4::grab::GrabFlow<
         &BiliAdapter,
-        &SourceRouter<BiliLinkResolver, NeteaseLinkResolver, MusicDlSidecar<InProcessRunner>>,
+        &SourceRouter<BiliLinkResolver, NeteaseLinkResolver, MusicDlSidecar<StdCommandRunner>>,
         &UreqDownloader,
         &LoftyAdapter,
         &FileStore,
@@ -226,6 +227,7 @@ impl AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    crate::android_log::log_init();
     // 全局快捷键插件的 Builder / GlobalShortcutExt 在 Android 目标下不提供（desktop-only），
     // 故把 plugin 注册拆成 cfg 分支；其余装配链两平台共用一份。
     let builder = tauri::Builder::default()

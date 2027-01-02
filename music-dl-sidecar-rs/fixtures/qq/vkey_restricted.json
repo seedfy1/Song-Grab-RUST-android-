@@ -1,0 +1,58 @@
+{
+ "code": 0,
+ "req_1": {
+  "code": 0,
+  "data": {
+   "sip": [
+    "http://aqqmusic.tc.qq.com/",
+    "http://sjy6.stream.qqmusic.qq.com/"
+   ],
+   "midurlinfo": [
+    {
+     "songmid": "003vFve31uYrGp",
+     "filename": "M800003vFve31uYrGp003vFve31uYrGp.mp3",
+     "purl": "",
+     "errtype": "",
+     "p2pfromtag": 0,
+     "qmdlfromtag": 0,
+     "common_downfromtag": 0,
+     "vip_downfromtag": 0,
+     "pdl": 0,
+     "premain": 0,
+     "hisdown": 0,
+     "hisbuy": 0,
+     "uiAlert": 0,
+     "isbuy": 0,
+     "pneedbuy": 0,
+     "pneed": 0,
+     "isonly": 0,
+     "onecan": 0,
+     "result": 104003,
+     "tips": "",
+     "opi48kurl": "",
+     "opi96kurl": "",
+     "opi192kurl": "",
+     "opiflackurl": "",
+     "opi128kurl": "",
+     "opi192koggurl": "",
+     "wififromtag": "",
+     "flowfromtag": "",
+     "wifiurl": "",
+     "flowurl": "",
+     "vkey": "",
+     "opi30surl": "",
+     "ekey": "",
+     "auth_switch": 16897793,
+     "subcode": 1,
+     "opi96koggurl": "",
+     "auth_switch2": 0,
+     "xcdnurl": "",
+     "mid": "003vFve31uYrGp",
+     "df": null
+    }
+   ]
+  }
+ },
+ "loginUin": "0",
+ "comm": {}
+}

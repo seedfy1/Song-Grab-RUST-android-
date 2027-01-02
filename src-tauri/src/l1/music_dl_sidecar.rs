@@ -126,6 +126,8 @@ impl<R: CommandRunner> MusicDlSidecar<R> {
 
     /// 调一次 sidecar 命令并解析统一信封。失败信封映射为 `Sidecar{code}` 领域错误。
     pub fn call(&self, command: &str, extra: &[&str]) -> Result<Envelope, AppError> {
+        crate::android_log::core(&format!("call command={} source={}", command, self.source));
+
         let cookie_holder = self.cookie_file.as_ref().map(|p| p.to_string_lossy().into_owned());
         let mut args: Vec<&str> = vec![command, "--source", self.source.as_str()];
         args.extend_from_slice(extra);

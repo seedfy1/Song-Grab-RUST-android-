@@ -48,9 +48,10 @@ Go 独立根的 `go-android.yml` 同样有此缺陷，本轮**不动**（避免�
 | 项 | 值 |
 |---|---|
 | 进包路径 | `lib/arm64-v8a/libmusic-dl-sidecar.so`（源码树 `jniLibs/arm64-v8a/`） |
-| Manifest | `<application android:extractNativeLibs="true">`（**必需**，否则无 execve 路径） |
+| Manifest | **不写** `android:extractNativeLibs` 显式属性（AGP 拒绝，见 §8） |
+| 构建脚本 | `android { packaging { jniLibs { useLegacyPackaging = true } } }`（**必需**；AGP 由它向 merged manifest 注入 `extractNativeLibs=true`，zip entry 为 `Defl:N` 而非 stored） |
 | 落点 | 包管理器解到只读可执行 `nativeLibraryDir` |
-| 禁止 | 应用可写目录释放再 exec（Android 10+ W^X） |
+| 禁止 | 应用可写目录释放再 exec（Android 10+ W^X）；manifest 显式 extractNativeLibs |
 | JDK / SDK / NDK | 17 / Platform 36 + Build-Tools 36.0.0 + platform-tools / NDK r28（由 `sdkmanager --list` 倒推，不手写补丁号） |
 | minSdk / targetSdk | 24 / 36 |
 | Go | 1.25.1（`actions/setup-go@v5`） |
@@ -74,3 +75,25 @@ Go 独立根的 `go-android.yml` 同样有此缺陷，本轮**不动**（避免�
 commit=N_A 适配、p_align 归 v2），**无业务/构建实质差异**，
 回执实测 G6 8 项 / gate 51 项 / build 全中已证明。
 v3 不要求执行端重跑 v2；若要统一 hash，另传一次重打包版即可（命令完全一致）。
+
+## 8. v3.1 收口（AGP 结论 + 执行端 3 改动）
+
+| 项 | 裁决 |
+|---|---|
+| 首跑 run **53109265021** / head `7dd61bfe9f` | FAILED：`:app:packageUniversalDebug` 报 `android:extractNativeLibs is set to "true" in AndroidManifest.xml. Avoid setting ... explicitly ..., and instead set android.packagingOptions.jniLibs.useLegacyPackaging to true in the build script.` |
+| 重跑 run **53109900937** / head `5031512542` | SUCCESS（执行端用 `exec-legacy-packaging.sh` 兜底）；APK `app-universal-debug.apk` 71,054,025 B，artifact `go-apk` id 18389961652 |
+| `pack-go-elf.sh` | v3.1 收敛：删 manifest 显式属性 + 幂等写 `useLegacyPackaging = true`，合并执行端脚本，不留两份接线 |
+| `go-apk.yml` | 收编 4 个 android target（否则 G0 3 项 fail）、gate 层名改 `G0 G1 G4 G5`（Android 树 gate.sh 无 G6）、merged manifest + `unzip -lv` zip entry 取证 |
+| `check_elf_alignment.sh` | **v3 包真缺陷**：yml 引用但包内无文件；收编执行端按 AOSP 口径的实现 |
+| `gate-go-v3.sh` | `pack_wiring` 改查 `useLegacyPackaging`；`ci_deps` 增 4 targets/无 G6 防回退；`four_certs` 增脚本落盘守卫 |
+
+v3 门禁事实（不变）：G7 **7 pass / 0 fail / 2 info**；Android 树 gate
+**16 pass / 5 skipped / 3 info / 0 fail**；`zipalign -c -P 16` Verification successful；
+`check_elf_alignment: ALIGNED`（`libmusic-dl-sidecar.so` 4×0x10000，
+`libsonggrab_lib.so` 4×0x4000）；merged manifest `extractNativeLibs=true` 由 aapt2 dump xmltree 证实；
+zip entry `12154938 Defl:N 6409049 47%` → legacy 打包（安装时解到 nativeLibraryDir）。
+
+**真机阻断（v3 遗留）**：Shizuku 后端 none、设备无 adb 二进制 →
+`execve --help`、`ls -l nativeLibraryDir`、`mount|grep noexec`、7 源复验全未执行；
+70 MB APK 手机网 ~10 KB/s 未拉到设备。归 **v4 开窗验收**的 info 位补证。
+
