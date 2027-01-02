@@ -6,9 +6,43 @@ use jni::objects::{JObject, JValue};
 use jni::JNIEnv;
 use tauri::{AppHandle, Manager, Wry};
 
-fn call_bridge(
-    env: &mut JNIEnv,
-    activity: &JObject,
+fn load_bridge_class<'local>(
+    env: &mut JNIEnv<'local>,
+    activity: &JObject<'local>,
+) -> Result<jni::objects::JClass<'local>, String> {
+    let act_cls = env
+        .get_object_class(activity)
+        .map_err(|e| format!("get_object_class: {e}"))?;
+    let loader = env
+        .call_method(&act_cls, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
+        .map_err(|e| {
+            let _ = env.exception_clear();
+            format!("getClassLoader: {e}")
+        })?
+        .l()
+        .map_err(|e| format!("getClassLoader l: {e}"))?;
+    let cname = env
+        .new_string("com.songgrab.app.FeiyuPlaybackBridge")
+        .map_err(|e| format!("new_string class: {e}"))?;
+    let cls_obj = env
+        .call_method(
+            &loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[JValue::Object(&cname)],
+        )
+        .map_err(|e| {
+            let _ = env.exception_clear();
+            format!("loadClass: {e}")
+        })?
+        .l()
+        .map_err(|e| format!("loadClass l: {e}"))?;
+    Ok(jni::objects::JClass::from(cls_obj))
+}
+
+fn call_bridge<'a>(
+    env: &mut JNIEnv<'a>,
+    activity: &JObject<'a>,
     action: &str,
     url: &str,
     title: &str,
@@ -16,9 +50,9 @@ fn call_bridge(
     art: &str,
     position_ms: i64,
 ) -> Result<(), String> {
-    let cls = env
-        .find_class("com/songgrab/app/FeiyuPlaybackBridge")
-        .map_err(|e| format!("find_class: {e}"))?;
+    // wry 原生线程的 JNIEnv 走系统类加载器，FindClass 找不到应用类；
+    // 改由 Activity 的 ClassLoader.loadClass 取引用（ActivityClassLoader 修复）。
+    let cls = load_bridge_class(env, activity)?;
     let s_title = env.new_string(title).map_err(|e| format!("new_string title: {e}"))?;
     let s_artist = env.new_string(artist).map_err(|e| format!("new_string artist: {e}"))?;
     let s_art = env.new_string(art).map_err(|e| format!("new_string art: {e}"))?;
