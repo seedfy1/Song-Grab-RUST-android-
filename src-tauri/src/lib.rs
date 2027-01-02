@@ -21,6 +21,10 @@ pub mod l5;
 
 // L6 装配辅助：OS 全局快捷键（命令面在 l5::desktop_commands）。
 pub mod l6_shortcuts;
+#[cfg(target_os = "android")]
+pub mod l6_android_playback;
+#[cfg(target_os = "android")]
+use l6_android_playback::feiyu_playback_command;
 
 // L6 装配：命令注册集中在这里（组合根，不放业务逻辑）。
 use l5::commands::*;
@@ -291,6 +295,8 @@ pub fn run() {
             player_resolve,
             player_lyrics,
             player_media_session,
+            #[cfg(target_os = "android")]
+            feiyu_playback_command,
             player_mpris,
             favorite_add,
             favorite_remove,

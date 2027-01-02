@@ -1,0 +1,131 @@
+name: s3-playback
+
+# S2-GO/v6：生产装配切到 cgo ELF 后重出 APK + 四证复跑。
+# **不覆盖 go-apk.yml（v3.1 收敛结果保持）**；跨 run 拉 v5 的 cgo ELF artifact，
+# 避免把 12 MB ELF 提交进 git，也避免动 Go 独立根的分支编排。
+on:
+  workflow_dispatch:
+    inputs:
+      cgo_run_id:
+        description: 'go-cgo-rebuild run id（v5 默认 53216478818）'
+        required: false
+        default: '53216478818'
+  push:
+    branches: [main]
+
+jobs:
+  s3-playback:
+    runs-on: ubuntu-latest
+    env:
+      GO_VERSION: '1.25.1'
+      NDK_MAJOR: '28'
+      SDK_PLATFORM: 'android-36'
+      SDK_BUILD_TOOLS: '36.0.0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 'Download v5 cgo ELF artifact (cross-run)'
+        uses: actions/download-artifact@v4
+        with:
+          name: go-android-cgo-elf
+          run-id: ${{ inputs.cgo_run_id || '53216478818' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cgo-artifact
+        # 跨 run 下载需 actions:read；失败时后续 pack-cgo-elf.sh 会如实报 FATAL_CGO_ELF_MISSING
+
+      - name: 'Pin NDK from upstream list (DR-01, same as go-apk.yml)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          [ -n "$SDKMANAGER" ] || SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "FATAL: sdkmanager not found"; exit 1; }
+          ANDROID_ROOT="$(printf '%s' "$SDKMANAGER" | sed 's|/cmdline-tools/.*||')"
+          [ "$ANDROID_ROOT" != "$SDKMANAGER" ] || ANDROID_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+          export ANDROID_HOME="$ANDROID_ROOT" ANDROID_SDK_ROOT="$ANDROID_ROOT"
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          NDK_VER="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "ndk;${NDK_MAJOR}\.[0-9]+\.[0-9]+" | sort -V | tail -1 | cut -d';' -f2)"
+          [ -n "$NDK_VER" ] || exit 1
+          "$SDKMANAGER" --install "platforms;${SDK_PLATFORM}" "build-tools;${SDK_BUILD_TOOLS}" "platform-tools" "ndk;${NDK_VER}" < <(yes 2>/dev/null)
+          test -f "$ANDROID_ROOT/ndk/$NDK_VER/source.properties" || exit 1
+          {
+            echo "NDK_HOME=$ANDROID_ROOT/ndk/$NDK_VER"
+            echo "ANDROID_HOME=$ANDROID_ROOT"
+            echo "ANDROID_SDK_ROOT=$ANDROID_ROOT"
+            echo "PINNED_NDK=$NDK_VER"
+          } >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: 'G10 + G9/G8/G7 + Android tree gate'
+        run: |
+          bash scripts/gate-go-v6.sh > gate-g10.json || { cat gate-g10.json; exit 1; }
+          bash scripts/gate-go-v5.sh > gate-g9.json   || { cat gate-g9.json; exit 1; }
+          bash scripts/gate-go-v4.sh > gate-g8.json   || { cat gate-g8.json; exit 1; }
+          bash scripts/gate-go-v3.sh > gate-g7.json   || { cat gate-g7.json; exit 1; }
+          bash scripts/gate.sh G0 G1 G4 G5 > gate.json || { cat gate.json; exit 1; }
+          bash scripts/gate-s3-playback.sh > gate-s3.json || { cat gate-s3.json; exit 1; }
+          bash scripts/gen-contracts.sh --check
+
+      - name: 'Frontend deps + tauri android init (once)'
+        run: |
+          npm install --no-audit --no-fund
+          if [ ! -d src-tauri/gen/android ]; then npx tauri android init; fi
+          test -d src-tauri/gen/android || exit 1
+
+      - name: 'Patch minSdk / targetSdk'
+        run: bash scripts/patch-android-gradle.sh
+
+      - name: 'S3: inject Media3 playback layer (after init, idempotent)'
+        run: bash scripts/inject-android-playback.sh 2>&1 | tee inject-playback.log
+
+      - name: 'Pack cgo ELF into third_party + jniLibs (v6)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          CGO="$(find "$PWD/cgo-artifact" -name '*.so' -type f | head -1)"
+          echo "RESOLVED_CGO=$CGO"
+          FEIYU_GO_ELF="$CGO" bash scripts/pack-cgo-elf.sh
+          cat cgo-elf-pack.log
+          # v3.1 收敛脚本照常跑（幂等，只保证 useLegacyPackaging 在），ELF 已就位
+          FEIYU_GO_ELF="$CGO" bash scripts/pack-go-elf.sh
+          cat go-elf-pack.log
+
+      - name: 'Build debug APK (aarch64 only)'
+        shell: bash
+        run: |
+          set -uo pipefail
+          npx tauri android build --apk --debug --target aarch64 2>&1 | tee s3-playback.log
+          APK="$(find src-tauri/gen/android -name '*.apk' -type f | head -1)"
+          test -n "$APK" || { echo "FATAL: no APK produced"; exit 1; }
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+      - name: 'Four certificates + 16KB packaging side + v6 evidence'
+        shell: bash
+        run: |
+          bash scripts/verify-v6-apk.sh "$APK_PATH" v6-evidence 2>&1 | tee -a s3-playback.log
+          cat v6-evidence/verify.log
+
+      - name: Upload v6 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s3-playback
+          if-no-files-found: warn
+          path: |
+            gate-g10.json
+            gate-g9.json
+            gate-g8.json
+            gate-g7.json
+            gate.json
+            gate-s3.json
+            runner-switch.log
+            log-tags.log
+            inject-playback.log
+            cgo-elf-pack.log
+            go-elf-pack.log
+            s3-playback.log
+            v6-evidence/
+            **/*.apk

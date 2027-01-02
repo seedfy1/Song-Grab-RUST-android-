@@ -77,6 +77,9 @@ const state = {
 };
 
 let audio = null;
+function nativeAudioActive() {
+  return Boolean(window.NativeAudio && window.NativeAudio.isNative);
+}
 const byId = id => document.getElementById(id);
 
 let streamProxyPromise = null;
@@ -1278,7 +1281,7 @@ async function loadAndPlayIndex(index, options = {}) {
   if (token !== state.loadToken) return false;
   state.phase = 'loading'; setPlayStateVisual('loading');
   updateAudioMeta(resolved.value);
-  setOutput('直链已解析，正在请求 WebView 音频输出…', 'busy');
+  setOutput(nativeAudioActive() ? '直链已解析，正在请求 Android Media3 播放层…' : '直链已解析，正在请求 WebView 音频输出…', 'busy');
   // gapless 双缓冲：命中预热节点时直接接替输出，跳过"重新 load → 重新缓冲"的间隙。
   // 严格采样级 gapless 需要 Web Audio/MSE；HTMLMediaElement 双缓冲消除的是取链与首字节间隙，口径见文档。
   const reused = activateGaplessBuffer(track.id);
@@ -1307,6 +1310,36 @@ async function loadAndPlayIndex(index, options = {}) {
   state.prefetchUrl = '';
   recordPlayHistory(track);
   if (!reused) { try { audio.load(); } catch (e) { /* autoplay/load failure is reported by error or play rejection below */ } }
+  // S3：Android 上由 Media3 独占音频输出（INV-01）；不启动 WebView <audio>。
+  if (nativeAudioActive()) {
+    try {
+      const r = await window.NativeAudio.play({
+        url: toPlayableUrl(resolved.value.url),
+        title: track.title || '',
+        artist: track.artist || '',
+        art: track.cover || '',
+      });
+      if (!r.ok) throw new Error(r.error || 'JNI 投递失败');
+      if (token !== state.loadToken) return false;
+      setAudioPhase('playing');
+      setOutput('正在输出音频：Android Media3 播放层已开始播放', 'playing');
+      setStatus('正在播放：' + displayTrack(track));
+      const synced = await rawInvoke('player_play');
+      if (!synced.ok || (synced.value && synced.value.ok === false)) {
+        setStatus('音频已在本机播放；后端状态同步失败：' + ((synced.ok && synced.value && synced.value.message) || synced.error || '未知原因'));
+      }
+      syncBrowserMediaSession();
+      prefetchNext(track);
+      return true;
+    } catch (err) {
+      if (token !== state.loadToken) return false;
+      state.phase = 'error'; setPlayStateVisual('error');
+      setAudioPhase('error'); setOutput('播放层启动失败：' + ((err && err.message) || String(err)), 'error');
+      setStatus('播放层启动失败：' + ((err && err.message) || String(err)));
+      await rawInvoke('player_pause');
+      return false;
+    }
+  }
   try {
     await audio.play();
     if (token !== state.loadToken) return false;
@@ -1444,6 +1477,14 @@ async function handleTogglePlay() {
   }
   if (state.phase === 'paused' || (state.phase === 'playing' && audio.paused)) {
     if (!audio.getAttribute('src')) { await loadAndPlayIndex(state.currentIndex, { syncQueue: true }); return; }
+    if (nativeAudioActive()) {
+      const r = await window.NativeAudio.resume();
+      if (!r.ok) { setStatus('恢复播放失败：' + r.error); return; }
+      setAudioPhase('playing'); setOutput('正在输出音频：Android Media3 播放层已恢复播放', 'playing'); setStatus('继续播放：' + displayTrack(cur));
+      await rawInvoke('player_play');
+      syncBrowserMediaSession();
+      return;
+    }
     try {
       await audio.play();
       setAudioPhase('playing'); setOutput('正在输出音频：WebView 媒体引擎已恢复播放', 'playing'); setStatus('继续播放：' + displayTrack(cur));
@@ -1473,7 +1514,10 @@ async function handlePause() {
     } else setStatus('当前没有正在播放的音频');
     return;
   }
-  if (state.phase !== 'paused') audio.pause();
+  if (state.phase !== 'paused') {
+    if (nativeAudioActive()) window.NativeAudio.pause();
+    else audio.pause();
+  }
   state.phase = 'paused';
   const r = await rawInvoke('player_pause');
   setPlayStateVisual('paused'); setOutput('已暂停；已保留当前播放位置', '');
@@ -1486,6 +1530,7 @@ async function handlePause() {
 async function handleStop() {
   state.loadToken++;
   state.phase = 'idle';
+  if (nativeAudioActive()) window.NativeAudio.stop();
   if (audio && audio.getAttribute('src')) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
   state.resolved.clear();
   const r = await rawInvoke('player_stop');
@@ -1505,6 +1550,15 @@ async function handleSeekCommit() {
   if (!(dur > 0)) { setStatus('音频时长尚未就绪，暂时不能定位'); updateTimeline(); return; }
   if (!audio.getAttribute('src')) { setStatus('当前没有已解析的音频，先点「播放」'); updateTimeline(); return; }
   const target = Math.max(0, Math.min(dur, Number(seek.value) / 1000 * dur));
+  if (nativeAudioActive()) {
+    const r = await window.NativeAudio.seek(Math.round(target * 1000));
+    if (r.ok) {
+      const b = await rawInvoke('player_seek', { positionUs: Math.round(target * 1e6) });
+      if (b.ok) { state.backendPositionUs = Math.round(target * 1e6); updateTimeline(); }
+      setStatus('已跳转到 ' + fmtTime(target));
+    } else setStatus('跳转失败：' + r.error);
+    return;
+  }
   try {
     audio.currentTime = target;
     const r = await rawInvoke('player_seek', { positionUs: Math.round(target * 1e6) });

@@ -34,7 +34,7 @@ pub fn playback(text: &str) { write_log(TAG_PLAYBACK, text); }
 pub fn log_init() {
     core("L1 sidecar adapter ready");
     bridge("L5 command bridge ready");
-    playback("playback layer not landed yet (S3); no playback events emitted");
+    playback("playback layer ready (S3); Media3 session pending");
 }
 
 #[cfg(test)]

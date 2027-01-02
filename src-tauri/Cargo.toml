@@ -34,6 +34,10 @@ lofty = "0.26"
 # Go 编译 sidecar 已由 Rust 进程内 crate 取代；不再 include_bytes! 任何 Go 二进制。
 music-dl-sidecar-rs = { path = "../music-dl-sidecar-rs" }
 
+# S3 Android Media3 播放层 JNI 桥（与 wry 0.58 同版本 0.21，非 android 目标不引入）。
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
 # 把 RUST_RULES.md:22 的「非测试代码禁 unwrap/expect」落成机器可执行的 lint，
 # 而不是只留在文档里（社区经验：规则要由 clippy 强制，测试经 clippy.toml 豁免）。
 [lints.clippy]
