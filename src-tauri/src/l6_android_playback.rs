@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager, Wry};
 
 fn load_bridge_class<'local>(
     env: &mut JNIEnv<'local>,
-    activity: &JObject<'local>,
+    activity: &JObject,
 ) -> Result<jni::objects::JClass<'local>, String> {
     let act_cls = env
         .get_object_class(activity)
@@ -40,9 +40,9 @@ fn load_bridge_class<'local>(
     Ok(jni::objects::JClass::from(cls_obj))
 }
 
-fn call_bridge<'a>(
-    env: &mut JNIEnv<'a>,
-    activity: &JObject<'a>,
+fn call_bridge(
+    env: &mut JNIEnv,
+    activity: &JObject,
     action: &str,
     url: &str,
     title: &str,
