@@ -10,3 +10,4 @@ pub mod library;
 pub mod mask;
 pub mod process;
 pub mod source_catalog;
+pub mod android_log;

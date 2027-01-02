@@ -4,7 +4,7 @@ use tauri::{menu::Menu, menu::MenuItem, tray::MouseButton, tray::MouseButtonStat
 
 // L0 基础设施层：公开模块供 L1–L6 依赖。
 pub mod l0;
-pub mod android_log;
+pub use l0::android_log;
 
 // L2 端口层 / L3 领域层：P2 落盘。
 pub mod l2;
