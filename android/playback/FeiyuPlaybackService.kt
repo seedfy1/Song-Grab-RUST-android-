@@ -91,7 +91,7 @@ class FeiyuPlaybackService : MediaSessionService() {
       Intent(this, MainActivity::class.java),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    session = MediaSession.Builder(this, p)
+    val s = MediaSession.Builder(this, p)
       .setSessionActivity(pi)
       .setCallback(object : MediaSession.Callback {
         override fun onConnect(
@@ -123,10 +123,11 @@ class FeiyuPlaybackService : MediaSessionService() {
         }
       })
       .build()
+    session = s
     // 显式把 session 加入 service：本服务由自定义 Intent（startForegroundService）启动，
     // 没有外部 MediaController 先连接；不 addSession 则 MediaNotificationManager 不会
     // 建立内部控制器/通知，30s 后触发 ForegroundServiceDidNotStartInTimeException。
-    addSession(session)
+    addSession(s)
     log("service onCreate audioFocus=true fgTimeoutMs=600000 sessionAdded=true")
   }
 
