@@ -4,7 +4,7 @@
 
 use jni::objects::{JObject, JValue};
 use jni::JNIEnv;
-use tauri::{AppHandle, Wry};
+use tauri::{AppHandle, Manager, Wry};
 
 fn call_bridge(
     env: &mut JNIEnv,
