@@ -80,28 +80,31 @@ pub fn dispatch(
         .next()
         .ok_or_else(|| "no webview window available".to_string())?
         .clone();
-    let handle = webview.jni_handle();
-    handle.exec(move |env, activity, _webview| {
-        let guarded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if let Err(e) = call_bridge(
-                env,
-                activity,
-                &action,
-                &url,
-                &title,
-                &artist,
-                &art,
-                position_ms,
-            ) {
-                crate::android_log::playback(&format!("jni {action} failed: {e}"));
-            } else {
-                crate::android_log::playback(&format!("jni {action} dispatched"));
-            }
-        }));
-        if guarded.is_err() {
-            crate::android_log::playback(&format!("jni {action} panic caught (INV-05)"));
-        }
-    });
+    webview
+        .with_webview(move |w| {
+            w.jni_handle().exec(move |env, activity, _webview| {
+                let guarded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if let Err(e) = call_bridge(
+                        env,
+                        activity,
+                        &action,
+                        &url,
+                        &title,
+                        &artist,
+                        &art,
+                        position_ms,
+                    ) {
+                        crate::android_log::playback(&format!("jni {action} failed: {e}"));
+                    } else {
+                        crate::android_log::playback(&format!("jni {action} dispatched"));
+                    }
+                }));
+                if guarded.is_err() {
+                    crate::android_log::playback(&format!("jni {action} panic caught (INV-05)"));
+                }
+            });
+        })
+        .map_err(|e| format!("with_webview: {e}"))?;
     crate::android_log::playback(&format!("dispatch {action} queued"));
     Ok(())
 }
