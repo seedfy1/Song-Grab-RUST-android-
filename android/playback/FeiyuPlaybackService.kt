@@ -81,7 +81,7 @@ class FeiyuPlaybackService : MediaSessionService() {
       }
 
       override fun onPlayerError(error: PlaybackException) {
-        log("playerError code=${error.errorCode} cause=${error.errorCause?.message}")
+        log("playerError code=${error.errorCode} cause=${error.cause?.message}")
       }
     })
 
@@ -98,12 +98,12 @@ class FeiyuPlaybackService : MediaSessionService() {
           session: MediaSession,
           controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
-          val custom = setOf(SessionCommand(CMD_SEEK_TO, Bundle.EMPTY))
+          val custom = SessionCommand(CMD_SEEK_TO, Bundle.EMPTY)
           return MediaSession.ConnectionResult.accept(
             MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
               .add(custom)
               .build(),
-            custom,
+            MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS,
           )
         }
 
