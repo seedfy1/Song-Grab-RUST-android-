@@ -8,7 +8,7 @@ pub const TAG_CORE: &str = "FeiyuCore";
 pub const TAG_BRIDGE: &str = "FeiyuBridge";
 pub const TAG_PLAYBACK: &str = "FeiyuPlayback";
 
-/// ANDROID_LOG_INFO = 4。
+/// ANDROID_LOG_ERROR = 6（S2-GO/v6.4：HONOR MAA-AN10 / Android 17 实测 logd 丢弃 INFO/WARN，仅 ERROR 级落盘）。
 #[cfg(target_os = "android")]
 fn write_log(tag: &str, text: &str) {
     use std::ffi::CString;
@@ -18,7 +18,7 @@ fn write_log(tag: &str, text: &str) {
     }
     let t = CString::new(tag).unwrap_or_default();
     let m = CString::new(text).unwrap_or_default();
-    unsafe { __android_log_write(4, t.as_ptr(), m.as_ptr()); }
+    unsafe { __android_log_write(6, t.as_ptr(), m.as_ptr()); }
 }
 
 #[cfg(not(target_os = "android"))]
