@@ -80,6 +80,7 @@ pub fn dispatch(
         .next()
         .ok_or_else(|| "no webview window available".to_string())?
         .clone();
+    let action_tag = action.clone();
     webview
         .with_webview(move |w| {
             w.jni_handle().exec(move |env, activity, _webview| {
@@ -105,7 +106,7 @@ pub fn dispatch(
             });
         })
         .map_err(|e| format!("with_webview: {e}"))?;
-    crate::android_log::playback(&format!("dispatch {action} queued"));
+    crate::android_log::playback(&format!("dispatch {action_tag} queued"));
     Ok(())
 }
 
